@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Speech Mentor AI Pro</title>
+  <style>
+    body { margin: 0; background: #f7f8fc; color: #182236; font: 16px/1.6 system-ui, sans-serif }
+    main { max-width: 620px; margin: auto; padding: 24px 18px 64px }
+    section { border: 1px solid #dce2ee; background: white; border-radius: 14px; padding: 20px; margin: 16px 0 }
+    a { color: #3730a3 }
+    label { display: block; margin-top: 12px }
+    textarea, button { font: inherit; border-radius: 8px; padding: 8px 12px }
+    textarea { width: 100%; box-sizing: border-box; border: 1px solid #8491a6 }
+    button { min-height: 44px; border: 0; background: #4338ca; color: white; cursor: pointer; margin: 8px 8px 0 0 }
+    button:disabled { opacity: .55 }
+    #feedback { white-space: pre-wrap }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="/">발표 연습</a> · <a href="/account">내 계정</a></nav>
+    <h1>Speech Mentor AI Pro</h1>
+    <section>
+      <p>질의응답 연습 후 AI 심사위원에게 논리, 근거, 한국어 표현에 대한 피드백과 후속 질문을 받으세요. 월 30회까지 이용할 수 있습니다.</p>
+      <p id="status" role="status">구독 상태를 확인하는 중입니다.</p>
+      <button id="subscribe" hidden>결제에서 가격 확인</button>
+      <button id="manage" hidden>구독 관리</button>
+      <button id="refresh" hidden>구독 상태 새로고침</button>
+    </section>
+    <section id="review" hidden>
+      <h2>AI 심사위원 피드백</h2>
+      <form id="review-form">
+        <label for="question">연습 질문</label>
+        <textarea id="question" rows="2" maxlength="500" required></textarea>
+        <label for="answer">내 답변</label>
+        <textarea id="answer" rows="5" maxlength="3000" required></textarea>
+        <p>질문과 답변을 AI에 전송해 평가합니다. 개인정보와 미공개 연구자료는 입력하지 마세요.</p>
+        <button type="submit">피드백 받기</button>
+      </form>
+      <p id="feedback" role="status"></p>
+    </section>
+  </main>
+  <script src="/session.js"></script>
+  <script src="/billing.js"></script>
+</body>
+</html>
