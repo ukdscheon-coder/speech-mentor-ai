@@ -9,7 +9,9 @@ import tts from './routes/tts.js';
 import history from './routes/history.js';
 import profile from './routes/profile.js';
 import authConfig from './routes/auth-config.js';
-import checkout from './routes/checkout.js';
+import checkout, { billingAccount, billingPortal, publicBillingConfig } from './routes/checkout.js';
+import billingWebhook from './routes/billing-webhook.js';
+import proReview from './routes/pro-review.js';
 import { json } from './util.js';
 
 const ROUTES = {
@@ -23,14 +25,12 @@ const ROUTES = {
   '/api/profile': profile,
   '/api/auth-config': authConfig,
   '/api/billing/checkout': checkout,
-  '/api/billing/sandbox-config': (request, env) => {
-    if (request.method !== 'GET') return json({ error: 'Use GET.' }, 405);
-    const token = env.PADDLE_SANDBOX_CLIENT_TOKEN;
-    if (env.BILLING_SANDBOX_ENABLED !== 'true' || !/^test_[a-z0-9]+$/i.test(token || '')) {
-      return json({ error: 'Test checkout is not available.' }, 503);
-    }
-    return json({ token });
-  },
+  '/api/billing/config': publicBillingConfig,
+  '/api/billing/account': billingAccount,
+  '/api/billing/portal': billingPortal,
+  '/api/billing/webhook/live': billingWebhook,
+  '/api/billing/webhook/sandbox': billingWebhook,
+  '/api/billing/pro-review': proReview,
 };
 
 export default {

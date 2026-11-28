@@ -300,6 +300,7 @@
     </div>
     <footer class="mt-8 text-center text-sm">
       <a class="text-indigo-700 underline" href="/guides/speech-rehearsal" lang="en-GB">How to rehearse a speech with a teleprompter</a>
+      <a id="pro-link" class="ml-3 text-indigo-700 underline" href="/billing" hidden>Pro 구독</a>
     </footer>
   </main>
 
@@ -2833,6 +2834,9 @@ ${parts.join('')}
 
     // Boot App
     window.addEventListener('DOMContentLoaded', () => {
+      fetch('/api/billing/config?mode=live').then(response => {
+        if (response.ok) document.getElementById('pro-link').hidden = false;
+      }).catch(() => {});
       fetch('/api/health').then(r => r.json()).then(h => {
         if (!h.ai) showToast('데모 모드: ANTHROPIC_API_KEY를 설정하면 AI 원고 생성·코칭·질문 기능이 켜집니다.', 'warn');
         else if (!h.tts) showToast('브라우저 음성으로 재생합니다. GEMINI_API_KEY를 설정하면 뉴럴 음성이 켜집니다.', 'info');
