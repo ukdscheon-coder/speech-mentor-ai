@@ -22,14 +22,16 @@ export default async function daily(request,env){
   const r=await fetch(base+'?'+q,{headers:userHeaders(env,a.token)});
   return r.ok?json({practices:await r.json()}):json({error:'Unable to load practice history.'},502);
  }
- const b=await readJson(request);
+ const b=(await readJson(request)) ?? {};
  const original=String(b.originalText||'').slice(0,1000),rewrite=String(b.rewrittenText||'').slice(0,4000),spoken=String(b.spokenTranscript||'').slice(0,4000);
- if(!rewrite&&!spoken)return json({error:'Add a rewritten sentence or transcript.'},400);
+ if(!rewrite.trim()&&!spoken.trim())return json({error:'Add a rewritten sentence or transcript.'},400);
  const duration=Number(b.durationSeconds);
  const seconds=Number.isFinite(duration)&&duration>0?Math.min(3600,Math.round(duration)):null;
  const wordCount=spoken.trim()?spoken.trim().split(/\s+/).length:0;
  const wpm=seconds&&wordCount?Math.round(wordCount*60/seconds):null;
- const fillers=(spoken.match(/\b(um|uh|erm|like)\b/gi)||[]).length;
+ const answer = spoken.trim() || rewrite.trim();
+ const fillers = (answer.match(/\b(?:um|uh|erm|like)\b/gi) || []).length
+   + (answer.match(/(?:^|[^가-힣])(?:음|어|그니까)(?=$|[^가-힣])/g) || []).length;
  const feedback={word_count:wordCount,filler_count:fillers,measured_wpm:wpm,notes:['This is a transcript-based estimate, not an assessment of pronunciation, confidence, stress or gestures.']};
  const row={user_id:a.user.id,prompt_id:String(b.promptId||'custom').slice(0,100),original_text:original,rewritten_text:rewrite,spoken_transcript:spoken,duration_seconds:seconds,words_per_minute:wpm,feedback};
  const r=await fetch(base,{method:'POST',headers:userHeaders(env,a.token,{prefer:'return=representation'}),body:JSON.stringify(row)});
