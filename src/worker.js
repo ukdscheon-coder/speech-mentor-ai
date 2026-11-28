@@ -7,6 +7,7 @@ import qa from './routes/qa.js';
 import scenarios from './routes/scenarios.js';
 import tts from './routes/tts.js';
 import history from './routes/history.js';
+import daily from './routes/daily.js';
 import profile from './routes/profile.js';
 import authConfig from './routes/auth-config.js';
 import checkout from './routes/checkout.js';
@@ -20,6 +21,7 @@ const ROUTES = {
   '/api/scenarios': scenarios,
   '/api/tts': tts,
   '/api/history': history,
+  '/api/daily': daily,
   '/api/profile': profile,
   '/api/auth-config': authConfig,
   '/api/billing/checkout': checkout,

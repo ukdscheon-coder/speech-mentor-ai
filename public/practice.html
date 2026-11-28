@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speech Mentor AI | 한국어 연습</title>
+<style>
+  body { margin: 0; background: #f7f8fc; color: #182236; font: 16px/1.6 system-ui, sans-serif }
+  main { max-width: 640px; margin: auto; padding: 24px 18px 64px }
+  nav { display: flex; flex-wrap: wrap; gap: 16px }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; color: #3730a3 }
+  section { background: white; border: 1px solid #e0e5f0; border-radius: 16px; padding: 18px; margin: 16px 0 }
+  label { display: block; margin-top: 12px }
+  select, textarea, button { box-sizing: border-box; font: inherit; min-height: 44px; border-radius: 8px; padding: 8px 12px }
+  select, textarea { border: 1px solid #8491a6; width: 100% }
+  button { border: 0; background: #4338ca; color: white; margin-top: 8px; cursor: pointer }
+  button:disabled { opacity: .55 }
+  output { display: block; margin-top: 12px; font: 700 24px system-ui }
+  :focus-visible { outline: 3px solid #695bef; outline-offset: 3px }
+</style>
+<main>
+  <nav><a href="/start.html">시작 화면</a><a href="/">텔레프롬프터</a><a href="/account.html">내 계정</a></nav>
+  <h1 id="heading">한국어 발표·토론 연습</h1>
+  <section>
+    <label for="field">전공</label><select id="field"></select>
+    <label for="mode">연습 유형</label>
+    <select id="mode"><option value="presentation">발표</option><option value="debate">토론</option></select>
+    <p id="prompt" aria-live="polite"></p>
+    <p id="focus"></p>
+    <label for="minutes">연습 시간</label>
+    <select id="minutes"><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option></select>
+    <button id="start" type="button">타이머 시작</button>
+    <button id="stop" type="button" disabled>연습 마치기</button>
+    <output id="time" role="timer">03:00</output>
+  </section>
+  <section>
+    <form id="practice">
+      <label for="answer">연습 후 답변 또는 발표 내용을 적어 주세요</label>
+      <textarea id="answer" maxlength="4000" rows="5" required></textarea>
+      <button type="submit">내 기록에 저장</button>
+    </form>
+    <p id="status" role="status"></p>
+  </section>
+  <section><h2>최근 연습 기록</h2><p id="trend"></p><ul id="history"></ul></section>
+</main>
+<script src="/session.js"></script>
+<script src="/practice.js"></script>
+</html>
