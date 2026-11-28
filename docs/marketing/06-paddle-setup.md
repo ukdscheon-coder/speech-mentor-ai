@@ -1,6 +1,11 @@
-# Paddle 테스트 결제 설정
+# Paddle 결제 설정
 
-월 £6.99를 테스트 가격으로 사용합니다. 라이브 가격과 Pro 혜택은 테스트와 사업 검토를 거쳐 확정합니다.
+| 환경 | 기본 가격 | Cloudflare Worker 변수 |
+| --- | --- | --- |
+| Sandbox | 월 GBP £6.99 테스트 가격 | `PADDLE_SANDBOX_PRICE_ID` |
+| 운영 | Paddle 운영 상품에 표시된 월 USD $7.99 | `PADDLE_LIVE_PRICE_ID` |
+
+운영 상품 상세에 표시된 `pro_01m8j04pn1tsh3x2thp4n3tenr`는 상품 ID입니다. 월 USD $7.99 가격의 상세 화면에서 가격 ID를 복사하고, 앞서 전달된 `pri_01m8j07w3hdafp4gm31wg271w9`와 일치하는지 확인합니다. 일치하면 운영 Worker의 `PADDLE_LIVE_PRICE_ID`로 사용합니다. Sandbox 가격 ID는 Sandbox 대시보드에서 별도로 복사합니다.
 
 1. Paddle Sandbox에 제품을 만든 뒤 GBP 6.99 월간 반복 가격을 등록합니다.
 2. Sandbox의 Checkout configuration에서 Default payment link를 `https://speech-mentor-ai.com/checkout`으로 설정합니다.
@@ -17,7 +22,7 @@ Paddle 사이트 심사 자료에는 제품 설명, 실제 판매 가격, 이용
 - Supabase 운영 또는 지정된 테스트 프로젝트에 계정·프로필 마이그레이션과 `20261129_paddle_billing.sql`을 적용합니다. DB에 접근하는 `SUPABASE_SERVICE_KEY`는 Worker 시크릿으로만 저장합니다.
 - Paddle Sandbox의 알림 목적지를 `/api/billing/webhook/sandbox`에 연결해 구독 생성·변경·활성화·취소·연체·일시정지·재개 이벤트를 보냅니다. 목적지 시크릿을 `PADDLE_SANDBOX_WEBHOOK_SECRET`에 저장합니다. Paddle API 키에 거래 읽기·쓰기와 고객 포털 세션 생성 권한을 부여합니다.
 - 앱 계정 두 개를 이용해 테스트 카드 결제, 결제 직후 상태 확인, Pro 심사위원 피드백, 포털에서 취소, 접근 회수, 다른 계정 접근 거부를 검증합니다. Paddle 알림 기록에서 실패한 이벤트를 확인합니다.
-- £6.99/월은 테스트 가격입니다. 실제 판매 가격, 사업자·고객지원 정보, 개인정보처리방침, 이용약관과 환불정책을 확정한 뒤 Paddle 라이브 계정과 도메인 심사를 완료합니다.
+- 운영 가격의 통화, 결제 주기와 가격 ID를 Paddle 가격 상세에서 확인합니다. 사업자·고객지원 정보, 개인정보처리방침, 이용약관과 환불정책을 갖춘 뒤 Paddle 라이브 계정과 도메인 심사를 완료합니다.
 - 실제 판매에는 `PADDLE_LIVE_PRICE_ID`, `PADDLE_LIVE_CLIENT_TOKEN`, `PADDLE_LIVE_API_KEY`, `PADDLE_LIVE_WEBHOOK_SECRET`을 사용합니다. 라이브 알림 목적지는 `/api/billing/webhook/live`입니다. 승인된 가격 ID와 두 환경의 기본 결제 링크를 확인한 뒤에만 `BILLING_LIVE_ENABLED=true`로 전환합니다. Sandbox는 라이브와 별도로 끌 수 있습니다.
 
 Pro 혜택은 한국어 Q&A 평가 월 30회이며 매월 1일 UTC 기준으로 사용량이 초기화됩니다. 기존 발표 연습과 Q&A에는 신규 요금 정책을 적용하지 않습니다.
