@@ -1,6 +1,7 @@
 // Speech Mentor AI on Cloudflare Workers.
 // /api/* runs as Worker routes (AI agents, neural voice, Supabase history). Everything else is served from public/.
 import health from './routes/health.js';
+import interactiveMentor from './routes/interactive-mentor.js';
 import script from './routes/script.js';
 import coach from './routes/coach.js';
 import qa from './routes/qa.js';
@@ -14,6 +15,7 @@ import { json } from './util.js';
 
 const ROUTES = {
   '/api/health': health,
+  '/api/interactive-mentor': interactiveMentor,
   '/api/script': script,
   '/api/coach': coach,
   '/api/qa': qa,
