@@ -38,12 +38,16 @@ const ROUTES = {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const route = ROUTES[url.pathname];
+    const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : null;
 
     if (!route) return env.ASSETS.fetch(request);
 
     try {
-      return await route(request, env);
+      // Default to zero upstream AI spend, even if production already has provider keys.
+      const runtime = env.ALLOW_PAID_AI === 'true'
+        ? env
+        : { ...env, ANTHROPIC_API_KEY: undefined, GEMINI_API_KEY: undefined };
+      return await route(request, runtime);
     } catch (err) {
       console.error(`${url.pathname} failed:`, err?.message || err);
       return json({ error: 'The server could not complete this request.' }, 500);
