@@ -39,3 +39,20 @@ AI 키가 없으면 규칙 기반 데모 모드로 동작합니다. PDF와 사�
 - Previous unattributed practice history remains unassigned and inaccessible to regular users. Do not automatically migrate it into any user's account.
 - The existing main page's history calls must be updated to pass the signed-in session token before authenticated history works there. The new account page is currently a separate entry point; onboarding preferences are not yet automatically applied to coaching.
 - Do not consider production complete until database migration, secret configuration, end-to-end account tests, cross-account isolation tests and Cloudflare deployment verification are finished.
+
+## Free-first operation
+
+The Worker defaults to free practice: browser voice, built-in scripts and rule-based feedback.
+External Anthropic and Gemini requests remain disabled unless the Worker variable
+`ALLOW_PAID_AI=true` is explicitly set. This also controls AI follow-up in the results panel.
+
+For separate free account storage, use a Firebase Spark project with Email/Password enabled.
+Add production `speech-mentor-ai.com` to the authorized domains and use the project's Web API key.
+Set Worker variables `AUTH_PROVIDER=firebase`, `FIREBASE_PROJECT_ID`, and `FIREBASE_API_KEY`.
+Create a Cloudflare D1 database, bind it as `PRACTICE_DB`, and apply `d1/0001_practice.sql`
+before enabling account history. To preserve the binding on GitHub deployments, add the actual
+database ID to `wrangler.jsonc` as a `d1_databases` binding and run the D1 migration remotely.
+Firebase users must verify their email. D1 stores summaries and profile settings,
+scoped to the verified Firebase identity. Audio and raw transcripts are not stored in D1.
+Existing Supabase accounts and data remain available when using the Supabase provider.
+Paddle live entitlements need their own Firebase/D1 migration before live checkout.

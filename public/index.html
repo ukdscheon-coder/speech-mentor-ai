@@ -301,6 +301,7 @@
     </div>
     <footer class="mt-8 text-center text-sm">
       <a class="text-indigo-700 underline" href="/guides/speech-rehearsal" lang="en-GB">How to rehearse a speech with a teleprompter</a>
+      <a class="ml-3 text-indigo-700 underline" href="/account.html">내 계정과 연습 기록</a>
     </footer>
   </main>
 
@@ -838,7 +839,7 @@
       customVenue: '국제 바이오 학회',
       customAudience: '내분비학 전문의 및 연구원',
       customTone: '권위 있고 객관적인 학술 톤',
-      voiceEngine: 'gemini-tts',
+      voiceEngine: 'browser',
       voicePersona: 'Charon',
       targetLang: 'en-GB',
       mentorLang: 'ko-KR',
@@ -884,6 +885,7 @@
     let feedbackLanguage = '';
     let practiceResultVersion = 0;
     let voiceCoaching;
+    let allowExternalCoaching = false;
 
     // ---------------------------------------------------------------------------
     // 5. DOM REFERENCES
@@ -2581,18 +2583,13 @@ ${parts.join('')}
 
       lastFeedbackText = feedback;
       feedbackLanguage = mentorLang;
-      if (!qaId && spoken) voiceCoaching?.show({ transcript: spoken, reference, feedback, speechLanguage: targetLang, feedbackLanguage: mentorLang });
+      if (!qaId && spoken && allowExternalCoaching) voiceCoaching?.show({ transcript: spoken, reference, feedback, speechLanguage: targetLang, feedbackLanguage: mentorLang });
       // Save only for an authenticated account; never send private practice data anonymously.
-      const savedSession = sessionStorage.getItem('speech_session');
-      if (savedSession) {
-        try {
-          const accessToken = JSON.parse(savedSession).access_token;
-          if (accessToken) fetch('/api/history', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
-            body: JSON.stringify({ sceneTitle: qaId ? 'Q&A' : scene.title, spoken, wpm, energy: energyLabel, feedback })
-          }).catch(() => {});
-        } catch (e) { console.warn('Practice history session unavailable'); }
+      if (window.speechSession?.get()) {
+        window.speechSession.request('/api/history', {
+          method: 'POST',
+          body: JSON.stringify({ sceneTitle: qaId ? 'Q&A' : scene.title, spoken, wpm, energy: energyLabel, feedback })
+        }).catch(() => showToast('연습 기록을 저장하지 못했습니다.', 'warn'));
       }
       document.getElementById('res-feedback-text').textContent = feedback;
 
@@ -2886,7 +2883,11 @@ ${parts.join('')}
     // Boot App
     window.addEventListener('DOMContentLoaded', () => {
       fetch('/api/health').then(r => r.json()).then(h => {
-        if (!h.ai) showToast('데모 모드: ANTHROPIC_API_KEY를 설정하면 AI 원고 생성·코칭·질문 기능이 켜집니다.', 'warn');
+        allowExternalCoaching = h.ai === true;
+        if (h.freeMode) {
+          document.querySelector('#cfg-voice-engine option[value="gemini-tts"]')?.remove();
+          showToast('무료 연습: 브라우저 음성과 기본 피드백을 이용할 수 있습니다.', 'info');
+        } else if (!h.ai) showToast('기본 코칭을 이용할 수 있습니다.', 'info');
         else if (!h.tts) showToast('브라우저 음성으로 재생합니다. GEMINI_API_KEY를 설정하면 뉴럴 음성이 켜집니다.', 'info');
       }).catch(() => {});
       updateHeaderMeta();
