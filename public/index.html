@@ -623,6 +623,19 @@
               <button id="btn-replay-coaching" class="text-xs font-bold text-indigo-600 hover:underline">다시 듣기</button>
             </div>
             <p id="res-feedback-text" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></p>
+            <section id="coaching-followup" class="mt-3" hidden>
+              <h3 class="text-sm font-bold">결과에 대해 질문하기</h3>
+              <p class="text-xs text-slate-600">질문과 연습 전사가 AI 코칭에 사용됩니다. 음성 입력은 지원 브라우저에서 이용할 수 있습니다.</p>
+              <form id="coaching-question-form" class="mt-2">
+                <label for="coaching-question" class="text-xs font-bold">코치에게 물어볼 내용</label>
+                <textarea id="coaching-question" class="block w-full rounded-lg border p-2 text-sm" rows="2" maxlength="600" required></textarea>
+                <button id="coaching-voice" type="button" class="min-h-11 px-2 text-sm font-bold text-indigo-700">음성으로 질문하기</button>
+                <button id="coaching-send" type="submit" class="min-h-11 rounded-lg bg-indigo-700 px-3 text-sm font-bold text-white">질문 보내기</button>
+                <button id="coaching-stop" type="button" class="min-h-11 px-2 text-sm font-bold text-indigo-700" hidden>답변 음성 중지</button>
+              </form>
+              <p id="coaching-status" class="text-xs" role="status"></p>
+              <div id="coaching-turns" class="mt-2 space-y-2 text-sm" aria-live="polite"></div>
+            </section>
           </div>
         </div>
       </div>
@@ -682,6 +695,8 @@
 
   <script src="/i18n.js"></script>
   <script src="/samples.js"></script>
+  <script src="/session.js"></script>
+  <script src="/voice-coaching.js"></script>
   <script>
     /**
      * ============================================================================
@@ -866,6 +881,9 @@
     let interimTranscript = '';
     let rmsSamples = [];
     let lastFeedbackText = '';
+    let feedbackLanguage = '';
+    let practiceResultVersion = 0;
+    let voiceCoaching;
 
     // ---------------------------------------------------------------------------
     // 5. DOM REFERENCES
@@ -1835,6 +1853,7 @@ ${parts.join('')}
 
     async function playFromPosition(startSceneIdx = 0, startSegIdx = 0, continuousToEnd = true) {
       if (isRecording) stopRecording();
+      voiceCoaching?.cancel();
       stopPlayback();
 
       const sessionId = ++playbackSessionId;
@@ -1899,7 +1918,7 @@ ${parts.join('')}
         isPaused = false;
         updateDockButtons();
         elDockProgressBar.style.width = '100%';
-        showToast('✨ 전체 원고 음성 멘토링을 완료했습니다!', 'success');
+        showToast(uiLookup('듣기가 끝났습니다. 마이크 버튼을 눌러 같은 원고를 연습해 보세요.', mentorLang), 'success');
       }
     }
 
@@ -2267,6 +2286,10 @@ ${parts.join('')}
         config.mentorLang = document.getElementById('upload-mentor-lang').value || config.mentorLang;
 
         stopPlayback();
+        voiceCoaching?.reset();
+        practiceResultVersion++;
+        lastFeedbackText = '';
+        document.getElementById('mic-result-box').classList.add('hidden');
         scriptData = {
           title: finalTitle || '맞춤 스피치 전체 원고',
           environmentId: config.environmentId,
@@ -2360,6 +2383,10 @@ ${parts.join('')}
       }
 
       isRecording = true;
+      practiceResultVersion++;
+      voiceCoaching?.reset();
+      lastFeedbackText = '';
+      document.getElementById('mic-result-box').classList.add('hidden');
       activeQaRecordingId = qaId;
       capturedTranscript = '';
       interimTranscript = '';
@@ -2485,15 +2512,18 @@ ${parts.join('')}
     }
 
     async function evaluateRecordingAndSpeak(elapsedSec, qaId = null) {
+      const resultVersion = ++practiceResultVersion;
+      const resultPlayback = playbackSessionId;
+      const resultScript = scriptData;
+      const mentorLang = scriptData.mentorLang || config.mentorLang;
+      const targetLang = scriptData.targetLang || config.targetLang;
       const env = getCurrentEnv();
       const spoken = (capturedTranscript + ' ' + interimTranscript).trim();
       const words = spoken ? spoken.split(/\s+/) : [];
       const scene = scriptData.scenes[activeSceneIndex] || scriptData.scenes[0];
-      const expectedWords = (scene.segments || []).map(s => s.text).join(' ').trim().split(/\s+/);
+      const reference = (scene.segments || []).map(s => s.text).join(' ').trim();
 
-      const wpm = words.length >= 4
-        ? Math.round((words.length / elapsedSec) * 60)
-        : Math.round((expectedWords.length / elapsedSec) * 60);
+      const wpm = words.length ? Math.round((words.length / elapsedSec) * 60) : null;
 
       const activeRms = rmsSamples.filter(v => v > 0.015);
       let energyLabel = '양호', energyScore = 85;
@@ -2507,15 +2537,15 @@ ${parts.join('')}
       const paceScore = (wpm > env.wpmMax + 10) ? 75 : (wpm < env.wpmMin - 15) ? 78 : 94;
       const totalScore = Math.min(99, Math.max(60, Math.round(paceScore * 0.55 + energyScore * 0.45)));
 
-      document.getElementById('res-wpm').textContent = wpm;
+      document.getElementById('res-wpm').textContent = wpm ?? '—';
       document.getElementById('res-energy').textContent = energyLabel;
-      document.getElementById('res-score').textContent = `${totalScore}점`;
+      document.getElementById('res-score').textContent = wpm === null ? '—' : `${totalScore}점`;
       document.getElementById('res-feedback-text').textContent = '✨ AI 튜터가 코칭 피드백을 생성하고 있습니다...';
       document.getElementById('mic-result-box').classList.remove('hidden');
 
       let feedback = '';
       try {
-        const res = await fetch('/api/coach', {
+        const res = spoken && await fetch('/api/coach', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(qaId ? {
@@ -2528,24 +2558,30 @@ ${parts.join('')}
           } : {
             kind: 'practice',
             sceneTitle: scene.title,
-            spoken,
+            spoken, reference, targetLang, detailed: true,
             wpm,
             energy: energyLabel,
             env: { name: env.name, wpmMin: env.wpmMin, wpmMax: env.wpmMax },
             mentorLang: scriptData.mentorLang || config.mentorLang
           })
         });
-        if (res.ok) {
+        if (res?.ok) {
           const data = await res.json();
           feedback = String(data.feedback || '').trim();
         }
       } catch (e) {}
 
+      if (resultVersion !== practiceResultVersion || resultScript !== scriptData) return;
+      if (!feedback && wpm === null) {
+        feedback = uiLookup('음성 전사가 없어 말하기 속도와 표현을 평가할 수 없습니다. 마이크와 음성 인식 설정을 확인하고 다시 연습해 주세요.', mentorLang);
+      }
       if (!feedback) {
         feedback = uiLookup(`${env.name} 환경 권장 속도(${env.wpmMin}~${env.wpmMax} WPM) 대비 분당 ${wpm}단어로 말씀하셨습니다. 핵심 키워드 앞에서 0.3초만 숨을 고르고 성량 변화(${energyLabel})를 조금 더 살려주시면 전달력이 크게 올라갑니다.`, scriptData.mentorLang || config.mentorLang);
       }
 
       lastFeedbackText = feedback;
+      feedbackLanguage = mentorLang;
+      if (!qaId && spoken) voiceCoaching?.show({ transcript: spoken, reference, feedback, speechLanguage: targetLang, feedbackLanguage: mentorLang });
       // Save only for an authenticated account; never send private practice data anonymously.
       const savedSession = sessionStorage.getItem('speech_session');
       if (savedSession) {
@@ -2568,7 +2604,7 @@ ${parts.join('')}
         }
       }
 
-      if (config.autoSpeakFeedback) {
+      if (config.autoSpeakFeedback && resultPlayback === playbackSessionId && (!drawerMic.classList.contains('hidden') || qaId)) {
         const sid = ++playbackSessionId;
         await speakNatural(feedback, scriptData.mentorLang || config.mentorLang, sid, true);
         elDockEq.classList.add('eq-paused');
@@ -2808,13 +2844,15 @@ ${parts.join('')}
     });
 
     // Mic & Q&A Drawers
-    document.getElementById('btn-close-mic').addEventListener('click', () => { if (isRecording) stopRecording(); drawerMic.classList.add('hidden'); });
+    document.getElementById('btn-close-mic').addEventListener('click', () => { if (isRecording) stopRecording(); voiceCoaching?.cancel(); stopPlayback(); drawerMic.classList.add('hidden'); });
     document.getElementById('btn-toggle-record').addEventListener('click', () => { isRecording ? stopRecording() : startRecording(null); });
     document.getElementById('btn-replay-coaching').addEventListener('click', async () => {
       if (!lastFeedbackText) return;
+      if (isRecording) return;
+      voiceCoaching?.cancel();
       stopPlayback();
       const sid = ++playbackSessionId;
-      await speakNatural(lastFeedbackText, scriptData.mentorLang || config.mentorLang, sid, true);
+      await speakNatural(lastFeedbackText, feedbackLanguage, sid, true);
       elDockEq.classList.add('eq-paused');
     });
 
@@ -2826,10 +2864,23 @@ ${parts.join('')}
     [modalUpload, drawerSettings, drawerMic, drawerQa].forEach(overlay => {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
-          if (overlay === drawerMic && isRecording) stopRecording();
+          if (overlay === drawerMic) {
+            if (isRecording) stopRecording();
+            voiceCoaching?.cancel();
+            stopPlayback();
+          }
           overlay.classList.add('hidden');
         }
       });
+    });
+
+    voiceCoaching = window.createVoiceCoaching({
+      stopPlayback,
+      speak: async (text, language) => {
+        const sid = ++playbackSessionId;
+        await speakNatural(text, language, sid, true);
+        elDockEq.classList.add('eq-paused');
+      }
     });
 
     // Boot App
