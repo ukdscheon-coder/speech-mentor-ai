@@ -1,0 +1,48 @@
+name: Production health monitor
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check production health endpoint
+        id: probe
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if curl --fail --silent --show-error --location --max-time 15 --retry 1 'https://speech-mentor-ai.com/api/health' > /dev/null; then
+              echo 'healthy=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'healthy=false' >> "$GITHUB_OUTPUT"
+      - name: Open or close monitoring issue
+        uses: actions/github-script@v7
+        env:
+          HEALTHY: ${{ steps.probe.outputs.healthy }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const title = '[monitor] Speech Mentor AI health check failed';
+            const { owner, repo } = context.repo;
+            const { data: issues } = await github.rest.issues.listForRepo({ owner, repo, state: 'open', per_page: 100 });
+            const existing = issues.find(issue => issue.title === title && !issue.pull_request);
+            if (process.env.HEALTHY === 'false' && !existing) {
+              await github.rest.issues.create({
+                owner, repo, title,
+                body: 'Automated health check failed three times for https://speech-mentor-ai.com/api/health. Check Cloudflare deployment, logs, DNS, and the endpoint. This monitor does not change production.'
+              });
+            } else if (process.env.HEALTHY === 'true' && existing) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body: 'Health endpoint responded successfully. Closing monitoring incident.' });
+              await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
+            }
+      - name: Fail workflow on unhealthy service
+        if: steps.probe.outputs.healthy == 'false'
+        run: exit 1
