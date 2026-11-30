@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 export function normalize(text, locale = 'en-GB') {
   return String(text).toLocaleLowerCase(locale).normalize('NFKC')
-    .replace(/[^\\p{L}\\p{N}\\s']/gu, ' ').replace(/\\s+/g, ' ').trim();
+    .replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 export function wordErrorRate(reference, hypothesis, locale = 'en-GB') {
   const a = normalize(reference, locale).split(' ').filter(Boolean);
