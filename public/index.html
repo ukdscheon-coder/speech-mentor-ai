@@ -365,7 +365,7 @@
           </h2>
           <p class="text-xs text-slate-500 mt-0.5">사진, PDF, PPT, Word, HWP, TXT를 첨부하면 끝까지 누락 없이 100% 스피치 악보로 변환합니다.</p>
         </div>
-        <button id="btn-close-upload" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition">✕</button>
+        <button id="btn-close-upload" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition" aria-label="닫기">✕</button>
       </div>
 
       <div class="p-6 flex flex-col gap-5">
@@ -452,6 +452,7 @@
           </div>
         </div>
 
+        <p class="text-xs text-slate-500 mb-2 leading-relaxed">처음이라면: 원고를 붙여넣거나 샘플을 고른 뒤 이 버튼으로 스피치 악보를 만드세요. 그다음 “전체 음성 멘토링”으로 듣고 따라 말해 보세요.</p>
         <button id="btn-generate-full-script" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2">
           <span id="gen-spinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
           <span id="gen-btn-label">✨ 100% 전체 원고로 스피치 악보 · 제스처 · 음성 가이드 생성</span>
@@ -468,7 +469,7 @@
           <h2 class="text-base font-extrabold text-slate-900">⚙️ 스피치 · 음성 설정</h2>
           <p class="text-xs text-slate-500 mt-0.5">뉴럴 보이스, 다국어, 맞춤 환경을 설정합니다.</p>
         </div>
-        <button id="btn-close-settings" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">✕</button>
+        <button id="btn-close-settings" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="닫기">✕</button>
       </div>
 
       <div class="p-5 flex flex-col gap-5 flex-1">
@@ -483,8 +484,8 @@
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1.5">음성 엔진</label>
           <select id="cfg-voice-engine" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-            <option value="gemini-tts">✨ AI 뉴럴 스튜디오 보이스 (Gemini TTS)</option>
-            <option value="browser">🌐 브라우저 뉴럴 백업 (오프라인)</option>
+            <option value="gemini-tts">✨ 뉴럴 음성 (서버가 자동 선택)</option>
+            <option value="browser">🌐 기기 기본 음성 (오프라인)</option>
           </select>
         </div>
 
@@ -557,7 +558,7 @@
           </h2>
           <p id="mic-drawer-sub" class="text-xs text-slate-500 mt-0.5">권장 115~125 WPM 기준으로 속도와 성량을 분석합니다.</p>
         </div>
-        <button id="btn-close-mic" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">✕</button>
+        <button id="btn-close-mic" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="닫기">✕</button>
       </div>
 
       <div class="p-5 flex flex-col gap-4 flex-1">
@@ -592,28 +593,29 @@
           <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
           <span id="rec-btn-label">녹음 시작하기</span>
         </button>
+        <p id="mic-permission-hint" class="text-xs text-slate-500 leading-relaxed">녹음하려면 브라우저의 마이크 권한을 허용해야 합니다. 권한을 거부했다면 주소창의 자물쇠 아이콘에서 다시 허용하세요.</p>
 
         <!-- Live Transcript -->
         <div id="mic-transcript-box" class="hidden p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 max-h-28 overflow-y-auto leading-relaxed">
-          음성 인식 대기 중...
+          녹음을 시작하면 인식된 문장이 여기에 나타납니다. 나타나지 않으면 마이크 권한과 입력 장치를 확인하세요.
         </div>
 
         <!-- AI Coaching Result -->
         <div id="mic-result-box" class="hidden flex flex-col gap-3 pt-3 border-t border-slate-200">
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[10px] text-slate-500">속도</div>
-              <div id="res-wpm" class="text-base font-extrabold text-slate-900">120</div>
+              <div class="text-[10px] text-slate-500" title="분당 말한 단어 수입니다. 권장 범위에 가까울수록 좋습니다.">속도</div>
+              <div id="res-wpm" class="text-base font-extrabold text-slate-900">—</div>
               <div class="text-[10px] text-slate-400">WPM</div>
             </div>
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[10px] text-slate-500">강조 폭</div>
-              <div id="res-energy" class="text-base font-extrabold text-indigo-600">우수</div>
+              <div class="text-[10px] text-slate-500" title="목소리 크기가 얼마나 다양하게 변했는지 나타냅니다.">강조 폭</div>
+              <div id="res-energy" class="text-base font-extrabold text-indigo-600">—</div>
               <div class="text-[10px] text-slate-400">다이나믹</div>
             </div>
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[10px] text-slate-500">적합도</div>
-              <div id="res-score" class="text-base font-extrabold text-emerald-600">94점</div>
+              <div class="text-[10px] text-slate-500" title="속도, 강조, 전체 흐름을 합친 종합 점수입니다.">적합도</div>
+              <div id="res-score" class="text-base font-extrabold text-emerald-600">—</div>
               <div class="text-[10px] text-slate-400">종합</div>
             </div>
           </div>
@@ -653,7 +655,7 @@
           </h2>
           <p class="text-xs text-slate-500 mt-0.5">발표 후 예상 질문을 음성으로 듣고 마이크로 답변해 코칭받으세요.</p>
         </div>
-        <button id="btn-close-qa" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">✕</button>
+        <button id="btn-close-qa" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="닫기">✕</button>
       </div>
 
       <div id="qa-drawer-list" class="p-5 flex flex-col gap-4">
@@ -876,6 +878,7 @@
     let micStream = null;
     let waveformRafId = null;
     let speechRecognition = null;
+    let speechFatal = false;
     let recStartTime = 0;
     let recTimerInterval = null;
     let capturedTranscript = '';
@@ -1086,7 +1089,7 @@
       const res = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, voiceName: voiceName || 'Charon' })
+        body: JSON.stringify({ prompt, text, lang: langCode, voiceName: voiceName || 'Charon' })
       });
       if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
       const data = await res.json();
@@ -1800,7 +1803,7 @@ ${parts.join('')}
       wrap.innerHTML = `<div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         <div class="flex items-center justify-between p-3 border-b border-slate-200">
           <span class="text-sm font-extrabold text-slate-900">📹 연습 녹화 확인</span>
-          <button type="button" id="btn-cam-review-close" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">✕</button>
+          <button type="button" id="btn-cam-review-close" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="닫기">✕</button>
         </div>
         <div class="grid md:grid-cols-2 gap-3 p-3 overflow-auto">
           <video id="cam-review-video" src="${camLast.url}" controls playsinline class="w-full rounded-xl bg-black"></video>
@@ -2155,7 +2158,7 @@ ${parts.join('')}
                 <div class="text-[11px] text-slate-500">${escapeHtml(f.typeCategory)} · ${detail}</div>
               </div>
             </div>
-            <button type="button" data-rm-file="${f.id}" class="btn-rm-file p-1 text-slate-400 hover:text-rose-600 text-xs font-bold">✕</button>
+            <button type="button" data-rm-file="${f.id}" class="btn-rm-file p-1 text-slate-400 hover:text-rose-600 text-xs font-bold" aria-label="닫기">✕</button>
           </div>
         `;
       }).join('');
@@ -2423,7 +2426,9 @@ ${parts.join('')}
       drawWaveform();
 
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) trBox.textContent = '이 브라우저는 실시간 음성 인식을 지원하지 않습니다. Chrome, Edge 또는 Safari를 사용해 주세요.';
       if (SpeechRec) {
+        speechFatal = false;
         speechRecognition = new SpeechRec();
         speechRecognition.continuous = true;
         speechRecognition.interimResults = true;
@@ -2439,7 +2444,21 @@ ${parts.join('')}
           const all = (capturedTranscript + ' ' + interimTranscript).trim();
           if (all) { trBox.textContent = all; trBox.scrollTop = trBox.scrollHeight; }
         };
-        speechRecognition.onerror = () => {};
+        speechRecognition.onerror = (ev) => {
+          if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+          speechFatal = true;
+          const msg = ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+            ? '음성 인식 권한이 없습니다. 주소창의 자물쇠 아이콘에서 마이크를 허용해 주세요.'
+            : ev.error === 'network'
+              ? '음성 인식 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'
+              : '음성 인식이 멈췄습니다. 녹음을 다시 시작해 주세요.';
+          trBox.textContent = msg;
+          showToast(msg, 'error');
+        };
+        speechRecognition.onend = () => {
+          // Browsers end recognition after silence. Restart it while recording, unless it failed.
+          if (isRecording && !speechFatal && speechRecognition) { try { speechRecognition.start(); } catch (e) {} }
+        };
         try { speechRecognition.start(); } catch (e) {}
       }
 

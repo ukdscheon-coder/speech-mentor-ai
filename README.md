@@ -40,6 +40,14 @@ AI 키가 없으면 규칙 기반 데모 모드로 동작합니다. PDF와 사�
 - The existing main page's history calls must be updated to pass the signed-in session token before authenticated history works there. The new account page is currently a separate entry point; onboarding preferences are not yet automatically applied to coaching.
 - Do not consider production complete until database migration, secret configuration, end-to-end account tests, cross-account isolation tests and Cloudflare deployment verification are finished.
 
+## Free open-source voice (MeloTTS)
+
+Set the Worker variable `TTS_SERVER_URL` to a public HTTPS address of the server in `tts-server/`.
+`/api/tts` then uses MeloTTS (MIT) for English, Korean, Japanese, Chinese, Spanish and French, with no paid key.
+If the server is missing or fails, the app falls back to the Gemini voice (only when `ALLOW_PAID_AI=true`) or to the device voice.
+
+The Worker cannot reach `localhost`. Host the server on a machine or container you control, and see `tts-server/README.md`.
+
 ## Free-first operation
 
 The Worker defaults to free practice: browser voice, built-in scripts and rule-based feedback.

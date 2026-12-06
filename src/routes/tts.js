@@ -1,21 +1,51 @@
-// POST /api/tts: neural voice proxy (Gemini TTS). The key stays in the Worker. The client falls back to browser voices.
-import { json, readJson, methodNotAllowed } from '../util.js';
+// POST /api/tts: neural voice. Order of preference:
+//   1. Self-hosted open-source MeloTTS server (TTS_SERVER_URL), free, no paid key needed.
+//   2. Gemini TTS (GEMINI_API_KEY), only when paid AI is enabled.
+// If neither is available the client falls back to the device voice.
+import { json, readJson, methodNotAllowed, wavToPcm16, bytesToBase64 } from '../util.js';
 
 const MODEL = 'gemini-2.5-flash-preview-tts';
+const MELO_LANGS = new Set(['en', 'ko', 'ja', 'zh', 'es', 'fr']);
+
+async function meloVoice(env, text, lang) {
+  const code = String(lang || 'en').split('-')[0].toLowerCase();
+  if (!MELO_LANGS.has(code)) return null;
+  const res = await fetch(`${env.TTS_SERVER_URL.replace(/\/$/, '')}/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: text.slice(0, 2000), lang: code, speed: 1.0 }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`MeloTTS server returned ${res.status}`);
+  const { pcm, sampleRate } = wavToPcm16(await res.arrayBuffer());
+  return json({ audio: bytesToBase64(pcm), sampleRate, engine: 'melo' });
+}
 
 export default async function tts(request, env) {
   const bad = methodNotAllowed(request.method, 'POST');
   if (bad) return bad;
-  if (!env.GEMINI_API_KEY) return json({ error: 'Neural voice is not configured.' }, 503);
 
-  const { prompt = '', voiceName = 'Charon' } = await readJson(request);
-  if (!prompt.trim()) return json({ error: 'Send a prompt.' }, 400);
+  const body = await readJson(request);
+  const { prompt = '', voiceName = 'Charon' } = body;
+  const text = String(body.text || prompt || '').trim();
+  if (!text) return json({ error: 'Send a prompt.' }, 400);
+
+  if (env.TTS_SERVER_URL) {
+    try {
+      const free = await meloVoice(env, text, body.lang);
+      if (free) return free;
+    } catch (err) {
+      console.error('MeloTTS failed, trying next option:', err?.message || err);
+    }
+  }
+
+  if (!env.GEMINI_API_KEY) return json({ error: 'Neural voice is not configured.' }, 503);
 
   const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: String(prompt).slice(0, 4000) }] }],
+      contents: [{ parts: [{ text: String(prompt || text).slice(0, 4000) }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: String(voiceName) } } },

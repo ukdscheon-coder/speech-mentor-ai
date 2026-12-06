@@ -1,0 +1,4 @@
+# Install MeloTTS from its own repository first (see README), then:
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2
