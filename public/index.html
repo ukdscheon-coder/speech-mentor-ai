@@ -490,6 +490,23 @@
         </div>
 
         <div>
+          <label for="cfg-free-voice" class="block text-xs font-bold text-slate-600 mb-1.5">무료 음성 선택 (영어, 스페인어, 프랑스어)</label>
+          <select id="cfg-free-voice" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+            <option value="">자동 (언어에 맞는 기본 음성)</option>
+            <option value="af_heart">영어 · 여성 · Heart (추천)</option>
+            <option value="af_bella">영어 · 여성 · Bella</option>
+            <option value="af_nicole">영어 · 여성 · Nicole</option>
+            <option value="am_adam">영어 · 남성 · Adam</option>
+            <option value="am_michael">영어 · 남성 · Michael</option>
+            <option value="bf_emma">영국 영어 · 여성 · Emma</option>
+            <option value="bm_george">영국 영어 · 남성 · George</option>
+            <option value="ef_dora">스페인어 · 여성 · Dora</option>
+            <option value="em_alex">스페인어 · 남성 · Alex</option>
+            <option value="ff_siwis">프랑스어 · 여성 · Siwis</option>
+          </select>
+        </div>
+
+        <div>
           <label class="block text-xs font-bold text-slate-600 mb-1.5">화자 보이스 페르소나</label>
           <select id="cfg-voice-persona" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
             <option value="Charon">Charon — 권위·신뢰 남성 (학회·임원)</option>
@@ -879,6 +896,8 @@
     let waveformRafId = null;
     let speechRecognition = null;
     let speechFatal = false;
+    let recPauses = 0;
+    let lastResultAt = 0;
     let recStartTime = 0;
     let recTimerInterval = null;
     let capturedTranscript = '';
@@ -1099,7 +1118,8 @@
     }
 
     async function getNeuralAudioUrl(text, langCode, isMentor = false, overrideVoice = null) {
-      const voice = overrideVoice || (isMentor ? 'Kore' : config.voicePersona);
+      const freeVoice = document.getElementById('cfg-free-voice')?.value || '';
+      const voice = overrideVoice || freeVoice || (isMentor ? 'Kore' : config.voicePersona);
       const key = `${config.environmentId}|${voice}|${langCode}|${isMentor}|${text}`;
       if (audioCache.has(key)) return audioCache.get(key);
       const url = await synthesizeGeminiTTS(text, langCode, voice, isMentor);
@@ -2429,11 +2449,16 @@ ${parts.join('')}
       if (!SpeechRec) trBox.textContent = '이 브라우저는 실시간 음성 인식을 지원하지 않습니다. Chrome, Edge 또는 Safari를 사용해 주세요.';
       if (SpeechRec) {
         speechFatal = false;
+        recPauses = 0;
+        lastResultAt = 0;
         speechRecognition = new SpeechRec();
         speechRecognition.continuous = true;
         speechRecognition.interimResults = true;
         speechRecognition.lang = scriptData.targetLang || config.targetLang;
         speechRecognition.onresult = (ev) => {
+          const now = Date.now();
+          if (lastResultAt && now - lastResultAt > 1500) recPauses++;
+          lastResultAt = now;
           let fin = '', inter = '';
           for (let i = 0; i < ev.results.length; i++) {
             if (ev.results[i].isFinal) fin += ev.results[i][0].transcript + ' ';
@@ -2555,8 +2580,19 @@ ${parts.join('')}
         else if (ratio < 1.55) { energyLabel = '평탄함'; energyScore = 72; }
       }
 
-      const paceScore = (wpm > env.wpmMax + 10) ? 75 : (wpm < env.wpmMin - 15) ? 78 : 94;
-      const totalScore = Math.min(99, Math.max(60, Math.round(paceScore * 0.55 + energyScore * 0.45)));
+      const pauses = recPauses;
+      const metrics = (window.SpeechMetrics && spoken)
+        ? SpeechMetrics.analyse(spoken, elapsedSec, { base: String(targetLang).split('-')[0].toLowerCase(), pauses, script: reference })
+        : null;
+      const paceScore = metrics
+        ? Math.max(60, 100 - (metrics.perMinute > env.wpmMax ? (metrics.perMinute - env.wpmMax) : (metrics.perMinute < env.wpmMin ? (env.wpmMin - metrics.perMinute) : 0)) * 1.5)
+        : ((wpm > env.wpmMax + 10) ? 75 : (wpm < env.wpmMin - 15) ? 78 : 94);
+      const fluencyScore = metrics ? metrics.scores.fluency : 85;
+      const coverageScore = metrics && metrics.scores.coverage !== undefined ? metrics.scores.coverage : null;
+      const parts = coverageScore === null
+        ? [[paceScore, 0.4], [fluencyScore, 0.3], [energyScore, 0.3]]
+        : [[paceScore, 0.3], [fluencyScore, 0.2], [energyScore, 0.2], [coverageScore, 0.3]];
+      const totalScore = Math.min(99, Math.max(60, Math.round(parts.reduce((a, [v, w]) => a + v * w, 0))));
 
       document.getElementById('res-wpm').textContent = wpm ?? '—';
       document.getElementById('res-energy').textContent = energyLabel;
@@ -2609,6 +2645,11 @@ ${parts.join('')}
           method: 'POST',
           body: JSON.stringify({ sceneTitle: qaId ? 'Q&A' : scene.title, spoken, wpm, energy: energyLabel, feedback })
         }).catch(() => showToast('연습 기록을 저장하지 못했습니다.', 'warn'));
+      }
+      if (metrics) {
+        const extra = [`군더더기 말 ${metrics.fillers}회`, `긴 멈춤 ${pauses}회`];
+        if (metrics.scores.coverage !== undefined) extra.push(`대본 핵심어 ${Math.round(metrics.scores.coverage)}% 사용`);
+        feedback = `${feedback}\n\n측정: ${extra.join(' · ')}`.trim();
       }
       document.getElementById('res-feedback-text').textContent = feedback;
 
@@ -2915,5 +2956,6 @@ ${parts.join('')}
       if (window.lucide) lucide.createIcons();
     });
   </script>
+<script src="speech-metrics.js"></script>
 </body>
 </html>

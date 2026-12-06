@@ -1,5 +1,7 @@
 // POST /api/tts: neural voice. Order of preference:
-//   1. Self-hosted open-source MeloTTS server (TTS_SERVER_URL), free, no paid key needed.
+//   1. Self-hosted open-source server (TTS_SERVER_URL), free, no paid key needed:
+//      Kokoro-82M (Apache 2.0) for en, es, fr; MeloTTS (MIT) for ko, ja, zh. A Kokoro voice id
+//      such as af_heart is forwarded as the voice.
 //   2. Gemini TTS (GEMINI_API_KEY), only when paid AI is enabled.
 // If neither is available the client falls back to the device voice.
 import { json, readJson, methodNotAllowed, wavToPcm16, bytesToBase64 } from '../util.js';
@@ -7,13 +9,13 @@ import { json, readJson, methodNotAllowed, wavToPcm16, bytesToBase64 } from '../
 const MODEL = 'gemini-2.5-flash-preview-tts';
 const MELO_LANGS = new Set(['en', 'ko', 'ja', 'zh', 'es', 'fr']);
 
-async function meloVoice(env, text, lang) {
+async function meloVoice(env, text, lang, voice) {
   const code = String(lang || 'en').split('-')[0].toLowerCase();
   if (!MELO_LANGS.has(code)) return null;
   const res = await fetch(`${env.TTS_SERVER_URL.replace(/\/$/, '')}/tts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: text.slice(0, 2000), lang: code, speed: 1.0 }),
+    body: JSON.stringify({ text: text.slice(0, 2000), lang: code, speed: 1.0, voice: voice || undefined }),
     signal: AbortSignal.timeout(20000),
   });
   if (!res.ok) throw new Error(`MeloTTS server returned ${res.status}`);
@@ -28,11 +30,12 @@ export default async function tts(request, env) {
   const body = await readJson(request);
   const { prompt = '', voiceName = 'Charon' } = body;
   const text = String(body.text || prompt || '').trim();
+  const freeVoice = /^[a-z]{2}_[a-z]+$/.test(String(voiceName)) ? String(voiceName) : '';
   if (!text) return json({ error: 'Send a prompt.' }, 400);
 
   if (env.TTS_SERVER_URL) {
     try {
-      const free = await meloVoice(env, text, body.lang);
+      const free = await meloVoice(env, text, body.lang, freeVoice);
       if (free) return free;
     } catch (err) {
       console.error('MeloTTS failed, trying next option:', err?.message || err);
@@ -48,7 +51,7 @@ export default async function tts(request, env) {
       contents: [{ parts: [{ text: String(prompt || text).slice(0, 4000) }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: String(voiceName) } } },
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: freeVoice ? 'Charon' : String(voiceName) } } },
       },
     }),
   });
