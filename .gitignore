@@ -1,4 +1,35 @@
-node_modules
-.wrangler
+# Dependencies
+node_modules/
+
+# Cloudflare Worker
+.wrangler/
 .dev.vars
-.env*
+dist/
+
+# Expo / React Native
+.expo/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Vercel
+.vercel/
+
+# Secrets
+.env
+.env.*
+
+# Logs and debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store

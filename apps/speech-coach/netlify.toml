@@ -1,0 +1,34 @@
+# Speech Grok – Netlify 설정 (웹 PWA + 서버리스 함수)
+[build]
+  command = "npx expo export -p web"
+  publish = "dist"
+
+[functions]
+  directory = "server"
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# 동적 라우트 (Expo Router static export 결과)
+[[redirects]]
+  from = "/report/*"
+  to = "/report/[id].html"
+  status = 200
+
+[[redirects]]
+  from = "/setup/*"
+  to = "/setup/[mode].html"
+  status = 200
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "microphone=(self)"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

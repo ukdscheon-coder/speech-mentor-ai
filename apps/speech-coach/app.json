@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Speech Coach",
+    "slug": "speech-grok",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ukdscheon.speechgrok",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "말하기 분석을 위해 마이크로 음성을 녹음합니다."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#7C3AED",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ukdscheon.speechgrok",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "static",
+      "bundler": "metro",
+      "name": "Speech Coach",
+      "shortName": "Speech Coach",
+      "themeColor": "#F6F4EF",
+      "backgroundColor": "#F6F4EF",
+      "lang": "ko"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "말하기 분석을 위해 마이크로 음성을 녹음합니다."
+        }
+      ]
+    ],
+    "scheme": "speechgrok",
+    "backgroundColor": "#F6F4EF",
+    "description": "말하기 코치 · Speech Coach – 발표·면접·설명·대화 연습을 7개 언어로",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F6F4EF"
+    },
+    "extra": {
+      "apiBase": "https://speech-coach-studio.vercel.app"
+    }
+  }
+}
