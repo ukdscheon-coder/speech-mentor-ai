@@ -1,5 +1,5 @@
 // Speech Mentor AI on Cloudflare Workers.
-// /api/* runs as Worker routes (AI agents, neural voice, Supabase history). Everything else is served from public/.
+// /api/* runs as Worker routes (AI agents, neural voice, local metrics, history). Everything else is served from public/.
 import health from './routes/health.js';
 import interactiveMentor from './routes/interactive-mentor.js';
 import script from './routes/script.js';
@@ -35,12 +35,52 @@ const ROUTES = {
   },
 };
 
+// Lightweight per-isolate sliding-window rate limiter to protect AI endpoints from burst abuse.
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT_POST = 45;
+const rateBuckets = new Map();
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const list = (rateBuckets.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (list.length >= RATE_LIMIT_POST) {
+    rateBuckets.set(ip, list);
+    return false;
+  }
+  list.push(now);
+  rateBuckets.set(ip, list);
+  if (rateBuckets.size > 500) {
+    for (const [k, v] of rateBuckets) {
+      if (!v.length || now - v[v.length - 1] >= RATE_WINDOW_MS) rateBuckets.delete(k);
+    }
+  }
+  return true;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : null;
 
+    // Redirect plain HTTP to HTTPS on production domains.
+    if (url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
+
+    const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : null;
     if (!route) return env.ASSETS.fetch(request);
+
+    if (request.method === 'POST') {
+      const contentLen = Number(request.headers.get('content-length') || '0');
+      const maxBytes = url.pathname === '/api/script' ? 8 * 1024 * 1024 : 512 * 1024;
+      if (contentLen > maxBytes) {
+        return json({ error: 'Request payload is too large.' }, 413);
+      }
+      const ip = request.headers.get('cf-connecting-ip') || 'local';
+      if (!checkRateLimit(ip)) {
+        return json({ error: 'Too many requests. Please wait a moment and try again.' }, 429, { 'retry-after': '30' });
+      }
+    }
 
     try {
       // Default to zero upstream AI spend, even if production already has provider keys.

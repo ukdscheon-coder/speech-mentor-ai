@@ -53,8 +53,7 @@ export default async function script(request, env) {
       wpmMax: Number(environment.wpmMax) || 130,
       directive: String(environment.directive || 'like a clear, confident speaker'),
     };
-    const directorOut = await callClaude(env, {
-      system: directorPrompt({ environment: env2, targetLang, mentorLang, part: chunkIdx + 1, total: totalChunks }),
+    const directorOut = await callClaude(env, { tier: 'quality', system: directorPrompt({ environment: env2, targetLang, mentorLang, part: chunkIdx + 1, total: totalChunks }),
       content: [{ type: 'text', text: `SOURCE CONTENT (part ${chunkIdx + 1}/${totalChunks}):\n\n${source}` }],
       maxTokens: 12000,
     });

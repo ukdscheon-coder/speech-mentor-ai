@@ -1,23 +1,601 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interactive AI Mentor | Speech Mentor AI</title>
-<style>body{margin:0;background:#f3f5fb;color:#17233b;font:16px system-ui}main{max-width:680px;margin:20px auto;padding:22px;background:white;border-radius:20px;box-shadow:0 8px 35px #2232}h1{font-size:1.55rem}button,select{font:inherit;padding:13px;border-radius:12px;border:1px solid #cbd5e1}button{background:#4338ca;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}button.alt{background:#475569}select{width:100%;margin:8px 0 16px}section{background:#f5f7ff;padding:15px;border-radius:12px;margin:16px 0}#transcript{width:100%;box-sizing:border-box;min-height:110px;padding:12px;font:inherit;border:1px solid #cbd5e1;border-radius:12px}#feedback{white-space:pre-wrap}nav a{color:#4338ca}small{color:#64748b}.buttons{display:flex;gap:8px;flex-wrap:wrap}button{flex:1;min-width:120px}</style>
-<main><nav><a href="/">← Speech Mentor AI</a> · <a href="/account.html">계정</a></nav><h1>🎙️ Interactive AI Mentor</h1><p>실제 대화처럼 질문에 답하고, AI 피드백과 후속 질문을 받아보세요.</p>
-<label>훈련 상황<select id="scenario"><option value="interview">면접</option><option value="customer">고객 대응</option><option value="leadership">리더십</option><option value="presentation">발표 질의응답</option><option value="everyday">일상 대화</option></select></label>
-<label>답변 언어<select id="lang"><option value="en-GB">English (UK)</option><option value="ko-KR">한국어</option><option value="ja-JP">日本語</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option></select></label>
-<section><strong>AI 질문</strong><p id="question">훈련 시작을 눌러주세요.</p><button id="speak" class="alt">질문 듣기</button></section>
-<div class="buttons"><button id="start">훈련 시작</button><button id="record">🎤 음성 답변</button><button id="stop" class="alt" disabled>녹음 종료</button></div>
-<p id="status" role="status"></p><label for="transcript">인식된 답변 (수정 가능)</label><textarea id="transcript" placeholder="음성으로 말하거나 직접 입력하세요."></textarea>
-<p><button id="evaluate">AI 평가 받기</button></p><section id="result" hidden><strong>AI 피드백</strong><div id="feedback"></div><p><button id="next">다음 질문에 답하기</button></p></section>
-<small>음성 인식은 지원 브라우저에서만 작동합니다. AI 평가는 전사된 문장을 분석하며 발음이나 억양을 평가하지 않습니다. 전사문과 최근 대화는 AI 평가 제공업체로 전송되지만 이 기능은 서버에 별도 저장하지 않습니다.</small></main>
-<script>
-const $=id=>document.getElementById(id);let history=[],question='',nextQuestion='',recognition,session;
-function status(s){$('status').textContent=s}
-function say(t){if(!('speechSynthesis'in window))return status('음성 재생을 지원하지 않습니다.');speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=$('lang').value;speechSynthesis.speak(u)}
-$('speak').onclick=()=>say(question);
-async function api(body){const raw=sessionStorage.getItem('speech_session');if(!raw)throw Error('계정 페이지에서 먼저 로그인하세요.');session=JSON.parse(raw);if(session.expires_at&&Date.now()/1000>session.expires_at-60){const c=await(await fetch('/api/auth-config')).json();const r=await fetch(c.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.anonKey,'content-type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});if(!r.ok)throw Error('로그인 세션이 만료됐습니다. 다시 로그인하세요.');session=await r.json();sessionStorage.setItem('speech_session',JSON.stringify(session))}
-const r=await fetch('/api/interactive-mentor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||'요청 실패');return d}
-$('start').onclick=async()=>{history=[];$('result').hidden=true;$('transcript').value='';status('질문을 준비합니다.');try{let d=await api({scenario:$('scenario').value});question=d.question;$('question').textContent=question;status('답변을 말씀하세요.');say(question)}catch(e){status(e.message)}};
-$('record').onclick=()=>{const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SpeechRecognition)return status('이 브라우저는 음성 인식을 지원하지 않습니다. 텍스트로 답변할 수 있습니다.');recognition=new SpeechRecognition();recognition.lang=$('lang').value;recognition.continuous=true;recognition.interimResults=true;const previous=$('transcript').value.trim();recognition.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript+' ';$('transcript').value=(previous?previous+' ':'')+s.trim()};recognition.onerror=e=>status('음성 인식 오류: '+e.error);recognition.onend=()=>{$('record').disabled=false;$('stop').disabled=true};recognition.start();$('record').disabled=true;$('stop').disabled=false;status('듣고 있습니다...')};
-$('stop').onclick=()=>recognition?.stop();
-$('evaluate').onclick=async()=>{if(!question)return status('훈련을 먼저 시작하세요.');const transcript=$('transcript').value.trim();if(!transcript)return status('답변을 입력하세요.');$('evaluate').disabled=true;status('답변을 평가하고 있습니다...');try{const d=await api({scenario:$('scenario').value,question,transcript,history,feedbackLanguage:'ko'});const f=d.feedback;const scores=Object.entries(f.scores||{}).map(([k,v])=>k+': '+v+'/10').join(' | ');$('feedback').textContent='점수: '+scores+'\n\n좋았던 점\n'+f.strengths.join('\n')+'\n\n개선할 점\n'+f.improvements.join('\n')+'\n\n더 자연스러운 답변\n'+f.correctedAnswer+'\n\n평가 근거\n'+(f.rationale||'')+'\n\n주의: '+(f.limitations||'텍스트 기반 평가');nextQuestion=d.nextQuestion;history.push({question,answer:transcript});$('result').hidden=false;status('평가가 완료됐습니다.')}catch(e){status(e.message)}finally{$('evaluate').disabled=false}};
-$('next').onclick=()=>{question=nextQuestion;$('question').textContent=question;$('transcript').value='';$('result').hidden=true;status('후속 질문입니다.');say(question)};
-</script></html>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>양방향 AI 스피치 멘토 | Speech Mentor AI</title>
+  <meta name="description" content="질문을 듣고 직접 말로 설명하면 말 속도, 군말, 구조를 분석하고 꼬리 질문으로 코칭하는 양방향 스피치 멘토." />
+  <meta name="theme-color" content="#4338ca" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4338ca;
+      --primary-hover: #3730a3;
+      --rose: #e11d48;
+      --emerald: #059669;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .back-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 6px;
+    }
+    .mode-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      white-space: nowrap;
+    }
+    .mode-pill.local {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    main {
+      max-width: 760px;
+      margin: 16px auto 40px;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+    select, textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 15px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text);
+      min-height: 44px;
+    }
+    select:focus, textarea:focus {
+      outline: 2px solid rgba(67, 56, 202, 0.25);
+      border-color: var(--primary);
+      background: #fff;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .question-box {
+      background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+      border: 1px solid #c7d2fe;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .question-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    #question {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #1e1b4b;
+      line-height: 1.55;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      font: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 44px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.06s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; min-width: 140px; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-record { background: var(--rose); color: #fff; flex: 1; min-width: 140px; }
+    .btn-record.recording { animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4); } 50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); } }
+    .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+    .privacy-note {
+      font-size: 12px;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .status-line {
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin: 8px 0 4px;
+    }
+    .scores-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    @media (max-width: 520px) {
+      .scores-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .score-chip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .score-chip .lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .score-chip .val { font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-top: 2px; }
+    .metrics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .metric-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .fb-block { margin: 10px 0; }
+    .fb-block h3 { margin: 0 0 6px; font-size: 13px; color: #334155; }
+    .fb-block ul { margin: 0; padding-left: 18px; }
+    .fb-block li { margin-bottom: 4px; }
+    .suggestion-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      color: #065f46;
+    }
+    .history-item {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a class="back-link" href="/">← Speech Mentor AI</a>
+      <span id="mode-pill" class="mode-pill local">연결 확인 중…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h1>🎙️ 양방향 AI 스피치 멘토</h1>
+      <p class="subtitle">로그인 없이 바로 시작하세요. 질문을 듣고 직접 설명하면 말 속도·군말·논리 구조를 분석하고 꼬리 질문으로 이어갑니다.</p>
+
+      <div class="grid-2">
+        <label class="field">훈련 상황
+          <select id="scenario">
+            <option value="knowledge">🧠 지식 검증 · 설명으로 증명</option>
+            <option value="interview">💼 취업 · 경력 면접</option>
+            <option value="presentation">🎤 발표 질의응답 (Q&A)</option>
+            <option value="customer">🤝 고객 대응 · 설득</option>
+            <option value="leadership">🧭 리더십 · 협업 피드백</option>
+            <option value="everyday">💬 일상 대화 · 스토리텔링</option>
+          </select>
+        </label>
+        <label class="field">답변 언어
+          <select id="lang">
+            <option value="ko-KR">🇰🇷 한국어</option>
+            <option value="en-GB">🇬🇧 English (UK)</option>
+            <option value="en-US">🇺🇸 English (US)</option>
+            <option value="ja-JP">🇯🇵 日本語</option>
+            <option value="es-ES">🇪🇸 Español</option>
+            <option value="fr-FR">🇫🇷 Français</option>
+            <option value="de-DE">🇩🇪 Deutsch</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="question-box">
+        <div class="question-head">
+          <span class="tag" id="turn-badge">ROUND 1 · 멘토 질문</span>
+          <button id="speak" type="button" class="btn-secondary btn-sm">🔊 질문 듣기</button>
+        </div>
+        <p id="question">시나리오를 고르고 "새 질문 받기"를 누르거나 바로 음성으로 답해 보세요.</p>
+      </div>
+
+      <div class="btn-row">
+        <button id="start" type="button" class="btn-secondary">↻ 새 질문 받기</button>
+        <button id="record" type="button" class="btn-record">🎤 음성으로 답변</button>
+        <button id="stop" type="button" class="btn-secondary" disabled>⏹ 녹음 종료</button>
+      </div>
+
+      <p id="status" class="status-line" role="status" aria-live="polite"></p>
+
+      <label class="field" for="transcript">내 답변 (음성 인식 결과 · 직접 입력/수정 가능)
+        <textarea id="transcript" placeholder="마이크로 말하거나 답변을 직접 입력해 주세요. (음성 인식이 지원되지 않는 브라우저에서도 텍스트 입력으로 동일하게 코칭받을 수 있습니다.)"></textarea>
+      </label>
+
+      <div class="btn-row">
+        <button id="evaluate" type="button" class="btn-primary">✨ 분석 · 코칭 받기</button>
+      </div>
+
+      <div class="privacy-note">
+        🔒 <strong>개인정보 안내</strong>: 오디오 녹음 파일은 서버로 전송되지 않습니다. 인식된 텍스트만 분석에 사용되며 서버에 저장하지 않습니다.
+      </div>
+    </section>
+
+    <section id="result" class="card" hidden>
+      <div class="question-head">
+        <strong style="font-size:1rem">📊 멘토링 결과</strong>
+        <span id="result-source" class="mode-pill local">기본 분석 모드</span>
+      </div>
+
+      <div id="metrics-bar" class="metrics-bar"></div>
+      <div id="scores-grid" class="scores-grid"></div>
+
+      <div class="fb-block">
+        <h3>✅ 잘한 점</h3>
+        <ul id="fb-strengths"></ul>
+      </div>
+      <div class="fb-block">
+        <h3>🎯 먼저 고칠 점</h3>
+        <ul id="fb-improvements"></ul>
+      </div>
+      <div class="fb-block">
+        <h3>💡 추천 표현 예시</h3>
+        <div id="fb-corrected" class="suggestion-box"></div>
+      </div>
+      <p id="fb-note" style="font-size:12px;color:#64748b;margin:10px 0 0"></p>
+
+      <div class="btn-row">
+        <button id="retry" type="button" class="btn-secondary">🔁 같은 질문 다시 답하기</button>
+        <button id="next" type="button" class="btn-primary">➡ 꼬리 질문 이어가기</button>
+      </div>
+    </section>
+
+    <section id="history-card" class="card" hidden>
+      <strong style="font-size:0.95rem">🗂️ 이번 세션 대화 기록</strong>
+      <div id="history-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let history = [];
+    let question = '';
+    let nextQuestion = '';
+    let recognition = null;
+    let recStartAt = 0;
+    let lastDurationSec = null;
+    let turnNumber = 1;
+
+    // Smart language default based on browser locale
+    const browserLang = (navigator.language || 'ko').toLowerCase();
+    $('lang').value = browserLang.startsWith('ko') ? 'ko-KR' : (browserLang.startsWith('ja') ? 'ja-JP' : 'en-GB');
+
+    function setStatus(msg) { $('status').textContent = msg; }
+
+    function speakText(text) {
+      if (!text || !('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = $('lang').value;
+      speechSynthesis.speak(u);
+    }
+
+    async function callApi(payload) {
+      const headers = { 'Content-Type': 'application/json' };
+      const raw = sessionStorage.getItem('speech_session');
+      if (raw) {
+        try {
+          const s = JSON.parse(raw);
+          if (s?.access_token) headers.Authorization = 'Bearer ' + s.access_token;
+        } catch {}
+      }
+      const res = await fetch('/api/interactive-mentor', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '요청을 처리하지 못했습니다.');
+      return data;
+    }
+
+    async function loadQuestion(resetHistory = true) {
+      if (resetHistory) {
+        history = [];
+        turnNumber = 1;
+        $('history-card').hidden = true;
+        $('history-list').replaceChildren();
+      }
+      $('result').hidden = true;
+      $('transcript').value = '';
+      lastDurationSec = null;
+      setStatus('질문을 불러오는 중…');
+      try {
+        const d = await callApi({
+          scenario: $('scenario').value,
+          speechLanguage: $('lang').value,
+          feedbackLanguage: browserLang.startsWith('ko') ? 'ko' : $('lang').value.slice(0, 2),
+        });
+        question = d.question;
+        $('turn-badge').textContent = `ROUND ${turnNumber} · 멘토 질문`;
+        $('question').textContent = question;
+        setStatus('질문을 확인한 뒤 음성으로 답변하거나 직접 입력해 보세요.');
+      } catch (e) {
+        setStatus(e.message);
+      }
+    }
+
+    $('speak').onclick = () => speakText(question);
+    $('start').onclick = () => loadQuestion(true);
+    $('scenario').onchange = () => loadQuestion(true);
+    $('lang').onchange = () => loadQuestion(true);
+
+    $('record').onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setStatus('이 브라우저는 실시간 음성 인식을 지원하지 않습니다. 아래 입력창에 직접 답변을 작성해 주세요.');
+        $('transcript').focus();
+        return;
+      }
+      if (!question) loadQuestion(true);
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      recognition = new SR();
+      recognition.lang = $('lang').value;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recStartAt = Date.now();
+      let finalText = '';
+
+      recognition.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const piece = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalText += piece + ' ';
+          else interim += piece;
+        }
+        $('transcript').value = (finalText + interim).trim();
+      };
+      recognition.onerror = (e) => {
+        setStatus(e.error === 'not-allowed' ? '마이크 권한이 거부되었습니다. 브라우저 설정에서 마이크를 허용해 주세요.' : '음성 인식 중 오류가 발생했습니다. 직접 입력하거나 다시 시도해 주세요.');
+        $('record').disabled = false;
+        $('record').classList.remove('recording');
+        $('stop').disabled = true;
+      };
+      recognition.onend = () => {
+        if (recStartAt) lastDurationSec = Math.max(1.5, (Date.now() - recStartAt) / 1000);
+        $('record').disabled = false;
+        $('record').classList.remove('recording');
+        $('stop').disabled = true;
+        setStatus(`녹음 완료 (${lastDurationSec ? Math.round(lastDurationSec) + '초' : ''}). 내용을 확인하고 "분석 · 코칭 받기"를 누르세요.`);
+      };
+
+      try {
+        recognition.start();
+        $('record').disabled = true;
+        $('record').classList.add('recording');
+        $('stop').disabled = false;
+        setStatus('🔴 듣고 있습니다… 자연스럽게 말씀한 뒤 "녹음 종료"를 눌러 주세요.');
+      } catch {
+        setStatus('음성 인식을 시작할 수 없습니다. 아래에 직접 입력해 주세요.');
+      }
+    };
+
+    $('stop').onclick = () => {
+      if (recognition) recognition.stop();
+    };
+
+    $('evaluate').onclick = async () => {
+      const answer = $('transcript').value.trim();
+      if (answer.length < 6) {
+        setStatus('답변을 조금 더 구체적으로 입력하거나 말해 주세요 (최소 6자 이상).');
+        return;
+      }
+      $('evaluate').disabled = true;
+      setStatus('답변을 분석하고 꼬리 질문을 생성하는 중…');
+      try {
+        const d = await callApi({
+          scenario: $('scenario').value,
+          question,
+          transcript: answer,
+          history,
+          durationSeconds: lastDurationSec,
+          speechLanguage: $('lang').value,
+          feedbackLanguage: browserLang.startsWith('ko') ? 'ko' : $('lang').value.slice(0, 2),
+        });
+        const f = d.feedback || {};
+        nextQuestion = d.nextQuestion || f.nextQuestion || '';
+
+        const srcPill = $('result-source');
+        srcPill.textContent = d.modeLabel || (d.source === 'claude' ? 'Claude AI 멘토' : '기본 분석 모드');
+        srcPill.className = 'mode-pill' + (d.source === 'claude' ? '' : ' local');
+
+        // Metrics pills
+        const m = f.metrics || {};
+        const pills = [];
+        if (m.paceValue) pills.push(`속도 ${m.paceValue} ${m.paceUnit}`);
+        if (typeof m.wordCount === 'number') pills.push(`단어 ${m.wordCount}개`);
+        if (typeof m.fillerCount === 'number') pills.push(`군말 ${m.fillerCount}회`);
+        if (typeof m.repeatCount === 'number' && m.repeatCount > 0) pills.push(`반복 ${m.repeatCount}회`);
+        $('metrics-bar').innerHTML = pills.map((p) => `<span class="metric-pill">${p}</span>`).join('');
+
+        // 4-axis scores
+        const sc = f.scores || {};
+        const scoreItems = [
+          ['관련성', sc.relevance],
+          ['명확성', sc.clarity],
+          ['표현력', sc.grammar],
+          ['논리 구조', sc.structure],
+        ];
+        $('scores-grid').innerHTML = scoreItems
+          .map(([label, v]) => `<div class="score-chip"><div class="lbl">${label}</div><div class="val">${v ?? '-'}/10</div></div>`)
+          .join('');
+
+        $('fb-strengths').innerHTML = (f.strengths || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('');
+        $('fb-improvements').innerHTML = (f.improvements || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('');
+        $('fb-corrected').textContent = f.correctedAnswer || '';
+        $('fb-note').textContent = [f.rationale, f.limitations].filter(Boolean).join(' ');
+
+        $('result').hidden = false;
+        $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        // Append turn to local session history
+        history.push({ question, answer });
+        renderHistory();
+        setStatus('분석이 완료되었습니다. 같은 질문에 재도전하거나 꼬리 질문으로 이어가 보세요.');
+      } catch (e) {
+        setStatus(e.message);
+      } finally {
+        $('evaluate').disabled = false;
+      }
+    };
+
+    $('retry').onclick = () => {
+      $('result').hidden = true;
+      $('transcript').value = '';
+      lastDurationSec = null;
+      setStatus('같은 질문에 다시 도전해 보세요!');
+      $('transcript').focus();
+    };
+
+    $('next').onclick = () => {
+      if (!nextQuestion) return loadQuestion(false);
+      turnNumber++;
+      question = nextQuestion;
+      $('turn-badge').textContent = `ROUND ${turnNumber} · 꼬리 질문`;
+      $('question').textContent = question;
+      $('transcript').value = '';
+      lastDurationSec = null;
+      $('result').hidden = true;
+      setStatus('꼬리 질문에 답해 보세요.');
+      speakText(question);
+    };
+
+    function renderHistory() {
+      if (!history.length) return;
+      $('history-card').hidden = false;
+      $('history-list').innerHTML = history
+        .map((h, i) => `<div class="history-item"><strong>Q${i + 1}.</strong> ${escapeHtml(h.question)}<br><strong>A${i + 1}.</strong> ${escapeHtml(h.answer)}</div>`)
+        .join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Boot: check server mode & load initial question immediately
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((h) => {
+        const pill = $('mode-pill');
+        if (h.ai) {
+          pill.textContent = `✨ Claude AI (${h.model || 'active'})`;
+          pill.className = 'mode-pill';
+        } else {
+          pill.textContent = '무료 기본 분석 모드';
+          pill.className = 'mode-pill local';
+        }
+      })
+      .catch(() => {});
+
+    loadQuestion(true);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  </script>
+</body>
+</html>

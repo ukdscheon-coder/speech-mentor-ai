@@ -1,0 +1,31 @@
+{
+  "name": "Speech Mentor AI — 말하기·발표·면접 멘토",
+  "short_name": "Speech Mentor",
+  "description": "양방향 대화·발표·면접·지식 검증을 듣고 분석해 코칭하는 모바일 말하기 멘토 앱",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#4338ca",
+  "background_color": "#f8fafc",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

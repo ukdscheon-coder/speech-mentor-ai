@@ -84,13 +84,7 @@ window.createVoiceCoaching = function ({ stopPlayback, speak }) {
     event.preventDefault();
     const question = input.value.trim();
     if (!context || !question || recognition || request) return;
-    if (!window.speechSession.get()) {
-      const link = document.createElement('a');
-      link.href = '/account.html';
-      link.textContent = '내 계정에서 로그인';
-      status.replaceChildren('후속 코칭을 이용하려면 ', link, '해 주세요.');
-      return;
-    }
+    
     stopPlayback();
     stop.hidden = true;
     const controller = new AbortController();
@@ -99,11 +93,15 @@ window.createVoiceCoaching = function ({ stopPlayback, speak }) {
     voice.disabled = true;
     status.textContent = '코치가 답변을 준비하고 있습니다.';
     try {
-      const { reply } = await window.speechSession.request('/api/interactive-mentor', {
+      const res = await fetch('/api/interactive-mentor', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({ mode: 'practice-followup', ...context, question, history })
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      const { reply } = data;
       if (request !== controller) return;
       history = [...history.slice(-2), { question, reply }];
       for (const [label, value] of [['내 질문', question], ['코치', reply]]) {
@@ -116,7 +114,7 @@ window.createVoiceCoaching = function ({ stopPlayback, speak }) {
       stop.hidden = false;
       await speak(reply, context.feedbackLanguage);
     } catch {
-      if (request === controller) status.textContent = '코칭 답변을 받지 못했습니다. 로그인과 연결 상태를 확인한 뒤 다시 시도해 주세요.';
+      if (request === controller) status.textContent = '코칭 답변을 받지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.';
     } finally {
       if (request === controller) {
         request = null;

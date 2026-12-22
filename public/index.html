@@ -2,7 +2,13 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4338ca" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <title>Speech Mentor AI — 직관적 텔레프롬프터 & 뉴럴 음성 멘토</title>
   <meta name="description" content="Speech Mentor AI: practise your talk with a teleprompter, camera-based gesture cues and an AI voice coach in English, Japanese, Chinese, Spanish, French, German and Korean." />
   <meta name="robots" content="index, follow" />
@@ -22,11 +28,8 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- JSZip CDN for native browser parsing of .pptx, .docx, .hwpx -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Lucide Icons CDN (pinned, deferred) -->
+  <script defer src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 
   <!-- Google Fonts: Inter & Noto Sans KR -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -167,16 +170,18 @@
     #btn-cam-toggle { bottom: calc(var(--dock-h, 140px) + 0.75rem) !important; }
     main { padding-bottom: calc(var(--dock-h, 140px) + 1.5rem) !important; }
     [data-device="mobile"] #teleprompter-container { gap: 1.5rem; }
-    [data-device="mobile"] #dock { padding-left: 0.5rem; padding-right: 0.5rem; }
+    header { min-height: 64px; }
+    #dock { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    [data-device="mobile"] #dock { padding-left: 0.5rem; padding-right: 0.5rem; bottom: max(0.5rem, env(safe-area-inset-bottom, 0.5rem)); }
+    [data-device="mobile"] #dock button { min-height: 44px; }
     [data-device="mobile"] #btn-cue-print { display: none; }
     [data-device="desktop"] main { max-width: 960px !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
-  <a href="/interactive-mentor.html" style="position:fixed;right:14px;bottom:18px;z-index:9999;background:#4338ca;color:white;padding:12px 17px;border-radius:30px;box-shadow:0 4px 20px #0003;font:600 14px system-ui;text-decoration:none">🎙️ Interactive AI Mentor</a>
   <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed top-20 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"></div>
 
   <!-- ==================== MINIMAL TOP HEADER ==================== -->
   <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
@@ -222,16 +227,31 @@
           <span class="hidden md:inline">설정</span>
         </button>
 
-        <button id="btn-download-github" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="GitHub 저장소 및 Pages 배포용 index.html 다운로드">
-          <span>📦</span>
-          <span class="hidden md:inline">GitHub 저장</span>
-        </button>
+        <a href="/interactive-mentor.html" class="px-2.5 sm:px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5" title="로그인 없이 바로 시작하는 양방향 대화·면접 멘토">
+          <span>🎙️</span>
+          <span class="hidden sm:inline">AI 대화 멘토</span>
+        </a>
       </div>
     </div>
   </header>
 
   <!-- ==================== CENTERED TELEPROMPTER MAIN STAGE (max-w-840px) ==================== -->
   <main class="flex-1 w-full max-w-[840px] mx-auto px-4 sm:px-6 pt-6 pb-36">
+    <!-- Two-way Interactive Mentoring Banner & Live Mode Indicator -->
+    <div class="mb-4 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-indigo-50 via-white to-violet-50 border border-indigo-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span id="live-mode-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">모드 확인 중…</span>
+          <span class="text-[11px] font-bold text-indigo-700">로그인 없이 바로 연습</span>
+        </div>
+        <p class="text-xs sm:text-sm font-bold text-slate-800 leading-snug">질문을 듣고 직접 설명하며 꼬리 질문으로 실력을 검증하는 <strong>양방향 스피치 멘토</strong>를 바로 시작해 보세요.</p>
+      </div>
+      <a href="/interactive-mentor.html" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+        <span>🎙️</span>
+        <span>양방향 멘토 시작</span>
+      </a>
+    </div>
+
     <!-- Language bar: speech and coaching languages are visible on the main screen -->
     <div id="lang-bar" class="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
       <label class="flex flex-col gap-1 text-[11px] font-bold text-slate-600">🎤 스피치 언어 (내가 말할 언어)
@@ -539,7 +559,8 @@
         </div>
       </div>
 
-      <div class="sticky bottom-0 bg-white border-t border-slate-100 p-4">
+      <div class="sticky bottom-0 bg-white border-t border-slate-100 p-4 flex flex-col gap-2">
+        <button id="btn-download-github" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold transition">📦 현재 화면 HTML 내보내기</button>
         <button id="btn-save-settings" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold transition">
           ✓ 설정 저장
         </button>
@@ -587,6 +608,11 @@
           </div>
         </div>
 
+        <!-- Privacy Notice -->
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+          🔒 <strong>마이크 개인정보 안내</strong>: 녹음 오디오는 기기 안에서만 분석되며 서버에 저장되지 않습니다. 인식된 텍스트만 속도·군말·코칭 계산에 사용됩니다.
+        </div>
+
         <!-- Record Toggle Button -->
         <button id="btn-toggle-record" class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-md shadow-rose-600/20 transition flex items-center justify-center gap-2">
           <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
@@ -598,29 +624,29 @@
           음성 인식 대기 중...
         </div>
 
-        <!-- AI Coaching Result -->
+        <!-- Coaching Result -->
         <div id="mic-result-box" class="hidden flex flex-col gap-3 pt-3 border-t border-slate-200">
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[10px] text-slate-500">속도</div>
-              <div id="res-wpm" class="text-base font-extrabold text-slate-900">120</div>
-              <div class="text-[10px] text-slate-400">WPM</div>
+              <div class="text-[10px] text-slate-500">말 속도</div>
+              <div id="res-wpm" class="text-base font-extrabold text-slate-900">—</div>
+              <div id="res-pace-unit" class="text-[10px] text-slate-400">WPM</div>
             </div>
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
               <div class="text-[10px] text-slate-500">강조 폭</div>
-              <div id="res-energy" class="text-base font-extrabold text-indigo-600">우수</div>
-              <div class="text-[10px] text-slate-400">다이나믹</div>
+              <div id="res-energy" class="text-base font-extrabold text-indigo-600">—</div>
+              <div id="res-extra" class="text-[10px] text-slate-400">다이나믹</div>
             </div>
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-[10px] text-slate-500">적합도</div>
-              <div id="res-score" class="text-base font-extrabold text-emerald-600">94점</div>
-              <div class="text-[10px] text-slate-400">종합</div>
+              <div class="text-[10px] text-slate-500">종합 점수</div>
+              <div id="res-score" class="text-base font-extrabold text-emerald-600">—</div>
+              <div id="res-match" class="text-[10px] text-slate-400">항목 합산</div>
             </div>
           </div>
 
           <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-extrabold text-indigo-800">🔊 AI 튜터 음성 코칭</span>
+            <div class="flex items-center justify-between mb-1.5 gap-2">
+              <span id="res-coach-badge" class="text-xs font-extrabold text-indigo-800">🔊 음성 코칭</span>
               <button id="btn-replay-coaching" class="text-xs font-bold text-indigo-600 hover:underline">다시 듣기</button>
             </div>
             <p id="res-feedback-text" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></p>
@@ -850,8 +876,36 @@
       fontScale: 1.0, // 0.85 ~ 1.35
     };
 
+    const KOREAN_SAMPLE_SPEECH = {
+      title: "AI 시대의 설명력과 말하기 연습 (한국어 샘플)",
+      environmentId: "ted",
+      targetLang: "ko-KR",
+      mentorLang: "ko-KR",
+      scenes: [
+        {
+          badge: "도입",
+          title: "왜 지금 직접 설명하는 능력이 중요할까",
+          mentorBriefing: "첫 문장에서 청중의 시선을 모으고, 핵심 키워드 앞에서 0.5초만 짧게 멈춰 보세요.",
+          segments: [
+            { text: "안녕하세요. 오늘 저는 AI 시대에 왜 '직접 말로 설명하는 능력'이 가장 중요한 경쟁력이 되었는지 말씀드리려 합니다.", emphasisWords: ["직접 말로 설명하는 능력", "경쟁력"], gestureCue: "청중을 천천히 둘러보며 시작", slideCue: "", pauseAfterMs: 1200, intonation: "down", phonetics: [] },
+            { text: "글과 자료는 누구나 빠르게 만들 수 있지만, 진짜 이해했는지는 결국 질문에 답하고 설명하는 순간 드러납니다.", emphasisWords: ["진짜 이해했는지", "설명하는 순간"], gestureCue: "양손을 가볍게 펼쳐 강조", slideCue: "", pauseAfterMs: 1400, intonation: "down", phonetics: [] }
+          ]
+        },
+        {
+          badge: "핵심과 마무리",
+          title: "짧은 반복 연습으로 전달력 높이기",
+          mentorBriefing: "군말 없이 한 문장씩 또렷하게 끊어 읽고, 마지막 문장은 확신 있는 톤으로 내려서 마무리하세요.",
+          segments: [
+            { text: "결론은 단순합니다. 길게 준비하는 것보다 30초씩 말해보고, 속도·군말·구조 피드백을 받아 바로 다시 말해보는 반복이 실력을 바꿉니다.", emphasisWords: ["30초씩", "반복이 실력을 바꿉니다"], gestureCue: "핵심 단어에서 손으로 리듬 표시", slideCue: "", pauseAfterMs: 1500, intonation: "down", phonetics: [] }
+          ]
+        }
+      ]
+    };
+
     const SPEED_STEPS = [0.85, 1.0, 1.15];
-    let scriptData = JSON.parse(JSON.stringify(SAMPLE_SPEECH));
+    const isKoBrowser = (navigator.language || 'ko').toLowerCase().startsWith('ko');
+    if (isKoBrowser) { config.targetLang = 'ko-KR'; config.mentorLang = 'ko-KR'; }
+    let scriptData = JSON.parse(JSON.stringify(isKoBrowser ? KOREAN_SAMPLE_SPEECH : SAMPLE_SPEECH));
     let activeSceneIndex = 0;
     let activeSegmentIndex = 0;
     let playbackMode = 'full'; // 'full' | 'shadow'
@@ -1608,7 +1662,6 @@ th{background:#e2e8f0}
 <div class="meta">스피치 언어: ${escapeHtml(speech)} · 코칭 언어: ${escapeHtml(coach)} · 환경: ${escapeHtml(env)}</div>
 ${parts.join('')}
 <script>window.onload=function(){window.print();};<\/script>
-<a href="/account.html" style="position:fixed;bottom:16px;left:16px;z-index:9999;background:#4338ca;color:white;padding:10px 14px;border-radius:12px;font:600 14px system-ui;text-decoration:none;box-shadow:0 4px 12px #0003">내 계정 / 발표 환경</a>
 </body></html>`));
       win.document.close();
     }
@@ -1755,11 +1808,12 @@ ${parts.join('')}
       const chunks = [];
       const timeline = [];
       const startedAt = performance.now();
-      const mime = MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
-      const rec = new MediaRecorder(camStream, { mimeType: mime });
+      const candidates = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      const mime = (typeof MediaRecorder.isTypeSupported === 'function') ? (candidates.find(t => MediaRecorder.isTypeSupported(t)) || '') : '';
+      const rec = mime ? new MediaRecorder(camStream, { mimeType: mime }) : new MediaRecorder(camStream);
       rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/webm' });
+        const blob = new Blob(chunks, { type: mime || rec.mimeType || 'video/mp4' });
         if (!blob.size) return;
         if (camLast) URL.revokeObjectURL(camLast.url);
         camLast = { url: URL.createObjectURL(blob), timeline };
@@ -1946,8 +2000,24 @@ ${parts.join('')}
       return textContent.replace(/\s+/g, ' ').trim();
     }
 
+    let jsZipPromise = null;
+    async function ensureJsZip() {
+      if (window.JSZip) return window.JSZip;
+      if (!jsZipPromise) {
+        jsZipPromise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+          s.onload = () => resolve(window.JSZip);
+          s.onerror = () => reject(new Error('JSZip을 불러오지 못했습니다.'));
+          document.head.appendChild(s);
+        });
+      }
+      return jsZipPromise;
+    }
+
     async function parsePptx(arrayBuffer) {
-      const zip = await JSZip.loadAsync(arrayBuffer);
+      const JSZipLib = await ensureJsZip();
+      const zip = await JSZipLib.loadAsync(arrayBuffer);
       const slideFiles = Object.keys(zip.files)
         .filter(name => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
         .sort((a, b) => {
@@ -1973,7 +2043,8 @@ ${parts.join('')}
     }
 
     async function parseDocx(arrayBuffer) {
-      const zip = await JSZip.loadAsync(arrayBuffer);
+      const JSZipLib = await ensureJsZip();
+      const zip = await JSZipLib.loadAsync(arrayBuffer);
       const docFile = zip.files['word/document.xml'];
       if (!docFile) return '';
       const xml = await docFile.async('string');
@@ -1991,7 +2062,8 @@ ${parts.join('')}
     }
 
     async function parseHwpx(arrayBuffer) {
-      const zip = await JSZip.loadAsync(arrayBuffer);
+      const JSZipLib = await ensureJsZip();
+      const zip = await JSZipLib.loadAsync(arrayBuffer);
       const sectionFiles = Object.keys(zip.files)
         .filter(name => /^Contents\/section\d+\.xml$/i.test(name))
         .sort((a, b) => {
@@ -2525,27 +2597,36 @@ ${parts.join('')}
       const scene = scriptData.scenes[activeSceneIndex] || scriptData.scenes[0];
       const reference = (scene.segments || []).map(s => s.text).join(' ').trim();
 
+      const hangulCount = (spoken.match(/[가-힣]/g) || []).length;
+      const isKoSpoken = /^ko/i.test(targetLang) || hangulCount * 2 >= (spoken.match(/[A-Za-z]/g) || []).length;
       const wpm = words.length ? Math.round((words.length / elapsedSec) * 60) : null;
+      const spm = hangulCount ? Math.round((hangulCount / elapsedSec) * 60) : null;
+      const initialPace = isKoSpoken ? spm : wpm;
+      const initialUnit = isKoSpoken ? '음절/분' : 'WPM';
 
       const activeRms = rmsSamples.filter(v => v > 0.015);
-      let energyLabel = '양호', energyScore = 85;
+      let energyLabel = '양호', energyScore = 82;
       if (activeRms.length > 5) {
         const avg = activeRms.reduce((a, b) => a + b, 0) / activeRms.length;
         const ratio = Math.max(...activeRms) / (avg || 0.01);
         if (ratio >= 2.2) { energyLabel = '매우 우수'; energyScore = 95; }
-        else if (ratio < 1.55) { energyLabel = '평탄함'; energyScore = 72; }
+        else if (ratio < 1.55) { energyLabel = '평탄함'; energyScore = 68; }
       }
 
-      const paceScore = (wpm > env.wpmMax + 10) ? 75 : (wpm < env.wpmMin - 15) ? 78 : 94;
-      const totalScore = Math.min(99, Math.max(60, Math.round(paceScore * 0.55 + energyScore * 0.45)));
-
-      document.getElementById('res-wpm').textContent = wpm ?? '—';
+      document.getElementById('res-wpm').textContent = initialPace ?? '—';
+      document.getElementById('res-pace-unit').textContent = initialUnit;
       document.getElementById('res-energy').textContent = energyLabel;
-      document.getElementById('res-score').textContent = wpm === null ? '—' : `${totalScore}점`;
-      document.getElementById('res-feedback-text').textContent = '✨ AI 튜터가 코칭 피드백을 생성하고 있습니다...';
+      document.getElementById('res-extra').textContent = '분석 중…';
+      document.getElementById('res-score').textContent = '…';
+      document.getElementById('res-match').textContent = '항목 합산';
+      document.getElementById('res-coach-badge').textContent = allowExternalCoaching ? '🔊 Claude AI 음성 코칭' : '🔊 기본 분석 모드 (무료)';
+      document.getElementById('res-feedback-text').textContent = '속도·군말·원고 일치율을 계산하고 있습니다...';
       document.getElementById('mic-result-box').classList.remove('hidden');
 
       let feedback = '';
+      let coachSource = 'local';
+      let serverMetrics = null;
+      let serverScore = null;
       try {
         const res = spoken && await fetch('/api/coach', {
           method: 'POST',
@@ -2555,14 +2636,18 @@ ${parts.join('')}
             question: currentQaList().find(q => q.id === qaId)?.questionTarget || '',
             answer: spoken,
             wpm,
+            durationSeconds: elapsedSec,
             energy: energyLabel,
+            energyScore,
             mentorLang: scriptData.mentorLang || config.mentorLang
           } : {
             kind: 'practice',
             sceneTitle: scene.title,
             spoken, reference, targetLang, detailed: true,
             wpm,
+            durationSeconds: elapsedSec,
             energy: energyLabel,
+            energyScore,
             env: { name: env.name, wpmMin: env.wpmMin, wpmMax: env.wpmMax },
             mentorLang: scriptData.mentorLang || config.mentorLang
           })
@@ -2570,20 +2655,43 @@ ${parts.join('')}
         if (res?.ok) {
           const data = await res.json();
           feedback = String(data.feedback || '').trim();
+          coachSource = data.source || 'local';
+          serverMetrics = data.metrics || null;
+          serverScore = data.score || null;
+          document.getElementById('res-coach-badge').textContent = data.source === 'claude' ? '✨ Claude AI 음성 코칭' : '📊 기본 분석 모드 (무료 · 규칙 기반)';
         }
       } catch (e) {}
 
       if (resultVersion !== practiceResultVersion || resultScript !== scriptData) return;
-      if (!feedback && wpm === null) {
+
+      if (serverMetrics) {
+        if (serverMetrics.paceValue !== null) {
+          document.getElementById('res-wpm').textContent = serverMetrics.paceValue;
+          document.getElementById('res-pace-unit').textContent = serverMetrics.paceUnit;
+        }
+        document.getElementById('res-extra').textContent = `군말 ${serverMetrics.fillerCount}회${serverMetrics.repeatCount ? ' · 반복 ' + serverMetrics.repeatCount : ''}`;
+        if (serverMetrics.matchPercent !== null) {
+          document.getElementById('res-match').textContent = `원고 일치 ${serverMetrics.matchPercent}%`;
+        }
+      }
+      if (serverScore && typeof serverScore.total === 'number') {
+        const elScore = document.getElementById('res-score');
+        elScore.textContent = `${serverScore.total}점`;
+        elScore.className = 'text-base font-extrabold ' + (serverScore.total >= 80 ? 'text-emerald-600' : serverScore.total >= 55 ? 'text-amber-600' : 'text-rose-600');
+      } else {
+        document.getElementById('res-score').textContent = '—';
+      }
+
+      if (!feedback && initialPace === null) {
         feedback = uiLookup('음성 전사가 없어 말하기 속도와 표현을 평가할 수 없습니다. 마이크와 음성 인식 설정을 확인하고 다시 연습해 주세요.', mentorLang);
       }
       if (!feedback) {
-        feedback = uiLookup(`${env.name} 환경 권장 속도(${env.wpmMin}~${env.wpmMax} WPM) 대비 분당 ${wpm}단어로 말씀하셨습니다. 핵심 키워드 앞에서 0.3초만 숨을 고르고 성량 변화(${energyLabel})를 조금 더 살려주시면 전달력이 크게 올라갑니다.`, scriptData.mentorLang || config.mentorLang);
+        feedback = uiLookup(`말 속도 ${initialPace} ${initialUnit}, 성량 변화(${energyLabel})로 측정되었습니다. 핵심 키워드 앞에서 0.5초 멈추고 다시 연습해 보세요.`, scriptData.mentorLang || config.mentorLang);
       }
 
       lastFeedbackText = feedback;
       feedbackLanguage = mentorLang;
-      if (!qaId && spoken && allowExternalCoaching) voiceCoaching?.show({ transcript: spoken, reference, feedback, speechLanguage: targetLang, feedbackLanguage: mentorLang });
+      if (!qaId && spoken) voiceCoaching?.show({ transcript: spoken, reference, feedback, speechLanguage: targetLang, feedbackLanguage: mentorLang });
       // Save only for an authenticated account; never send private practice data anonymously.
       if (window.speechSession?.get()) {
         window.speechSession.request('/api/history', {
@@ -2884,12 +2992,23 @@ ${parts.join('')}
     window.addEventListener('DOMContentLoaded', () => {
       fetch('/api/health').then(r => r.json()).then(h => {
         allowExternalCoaching = h.ai === true;
+        const badge = document.getElementById('live-mode-badge');
+        if (badge) {
+          if (h.ai) {
+            badge.textContent = `✨ Claude AI (${h.model || 'active'})`;
+            badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200';
+          } else {
+            badge.textContent = '무료 기본 분석 모드 (브라우저 음성 · 규칙 분석)';
+            badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200';
+          }
+        }
         if (h.freeMode) {
           document.querySelector('#cfg-voice-engine option[value="gemini-tts"]')?.remove();
-          showToast('무료 연습: 브라우저 음성과 기본 피드백을 이용할 수 있습니다.', 'info');
-        } else if (!h.ai) showToast('기본 코칭을 이용할 수 있습니다.', 'info');
-        else if (!h.tts) showToast('브라우저 음성으로 재생합니다. GEMINI_API_KEY를 설정하면 뉴럴 음성이 켜집니다.', 'info');
+        } else if (!h.tts) {
+          showToast('브라우저 음성으로 재생합니다. GEMINI_API_KEY를 설정하면 뉴럴 음성이 켜집니다.', 'info');
+        }
       }).catch(() => {});
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
       updateHeaderMeta();
       renderTeleprompter();
       renderQaDrawer();
