@@ -199,7 +199,7 @@
 
         <!-- Clean 10-Environment Dropdown -->
         <div class="relative min-w-0">
-          <select id="env-select" aria-label="스피치 환경 선택" class="appearance-none bg-slate-100 hover:bg-slate-200/70 text-slate-800 text-xs sm:text-sm font-bold rounded-xl pl-3 pr-8 py-2 border border-slate-200/80 outline-none focus:ring-2 focus:ring-indigo-500/30 transition cursor-pointer max-w-[165px] sm:max-w-[200px] truncate">
+          <select id="env-select" aria-label="스피치 환경 선택" class="appearance-none bg-slate-100 hover:bg-slate-200/70 text-slate-800 text-xs sm:text-sm font-bold rounded-xl pl-3 pr-8 py-2 border border-slate-200/80 outline-none focus:ring-2 focus:ring-indigo-500/30 transition cursor-pointer w-[122px] sm:w-auto sm:max-w-[200px] truncate">
             <option value="academic">🔬 학회 · 논문</option>
             <option value="corporate">🏢 회사 · 비즈니스</option>
             <option value="sermon">⛪ 종교 · 설교</option>
@@ -219,7 +219,7 @@
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="btn-open-upload" class="px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-600/20 transition flex items-center gap-1.5">
           <span>📎</span>
-          <span>원고 · 파일 첨부</span>
+          <span class="sm:hidden">원고</span><span class="hidden sm:inline">원고 · 파일 첨부</span>
         </button>
 
         <button id="btn-open-settings" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="미리 스피치 설정">
@@ -344,11 +344,11 @@
       </div>
 
       <!-- Dock Buttons -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
-          <button id="btn-dock-play" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-indigo-600/25 transition flex items-center gap-2 shrink-0">
+      <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1 sm:gap-2 min-w-0">
+          <button id="btn-dock-play" class="px-2.5 sm:px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-indigo-600/25 transition flex items-center gap-1.5 shrink-0">
             <span id="dock-play-icon">▶</span>
-            <span id="dock-play-label">전체 음성 멘토링</span>
+            <span id="dock-play-label">전체 멘토링</span>
           </button>
 
           <button id="btn-dock-stop" class="hidden px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 text-xs font-bold transition shrink-0">
@@ -360,14 +360,14 @@
             <span class="hidden sm:inline">쉐도잉</span>
           </button>
 
-          <button id="btn-dock-mic" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+          <button id="btn-dock-mic" class="px-2.5 sm:px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition flex items-center gap-1 shrink-0">
             <span>🎙️</span>
-            <span>내 목소리 코칭</span>
+            <span class="sm:hidden">녹음 코칭</span><span class="hidden sm:inline">내 목소리 코칭</span>
           </button>
         </div>
 
         <!-- Speed Toggle -->
-        <button id="btn-dock-speed" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-extrabold transition shrink-0" title="재생 속도 전환">
+        <button id="btn-dock-speed" class="px-2 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-extrabold transition shrink-0" title="재생 속도 전환">
           1.00x
         </button>
       </div>
