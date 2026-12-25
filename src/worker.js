@@ -14,6 +14,12 @@ import checkout from './routes/checkout.js';
 import { json } from './util.js';
 
 const ROUTES = {
+  '/api/paid-coaching-interest': request => {
+    if (request.method !== 'POST') return json({error:'Use POST.'},405);
+    if (request.headers.get('Origin') !== new URL(request.url).origin) return json({error:'Invalid origin.'},403);
+    console.log('paid_coaching_interest');
+    return json({recorded:true});
+  },
   '/api/health': health,
   '/api/interactive-mentor': interactiveMentor,
   '/api/script': script,
